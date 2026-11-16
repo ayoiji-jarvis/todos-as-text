@@ -1,0 +1,61 @@
+# Todos as Text
+
+A native, offline Android app for free-text todo lists with a Slack-style channel drawer and a chronological snapshot timeline. Android 8.0 (API 26) or later. No accounts, network permission, backend, or runtime library dependencies.
+
+## Install
+
+The built debug APK is provided at `dist/Todos-as-Text-debug.apk`. Copy it to your Android device, open it, and allow installation from that source when Android asks. This is a development-signed build, suitable for trying the app; publishing requires your own release signing key.
+
+## Use
+
+- Open the left drawer and tap **New list**. Give it a name, or leave the name blank for `YYYY-MM-DD Untitled`.
+- Write any text in the **Current note**. Edits save automatically after a short pause, when changing lists, and when leaving the app. Editing never adds a version.
+- Use `- task`, indented `    - subtask`, `x finished`, and `o canceled`. Change the leading marker to mark an item; the app keeps the text freely editable.
+- Tap **Clean Up** to freeze the current text in history and create an editable copy without completed or canceled items.
+- Tap **Snapshot** to freeze the current text and continue in an identical editable copy.
+- Scroll upward to read and select text from earlier, immutable snapshots. Each shows the local date and time it was captured.
+- In the top-right menu, enable **Automatic clean-up** for one sweep across every list per local calendar day, on first open/foreground. Enabling runs today's sweep immediately if it has not already run. This uses foreground app entry, not a background alarm.
+- Use **Export SQLite backup** and **Import SQLite backup** in the menu to move your workspace to another device through Android's file picker.
+
+## Clean-up rules
+
+Only a lowercase `x` or `o` at the start of a line, after any indentation and followed by whitespace or end of line, marks a closed task. For example, `xylophone`, `ordinary text`, and `- x literal` remain untouched. Capital `X` and `O` are ordinary text.
+
+A closed parent removes its entire indented subtree, including unfinished children. A closed child does not remove its parent or siblings. Tabs use four-column tab stops. Blank lines and all other retained text stay as written; clean-up does not normalize or trim your note. Blank lines do not interrupt a parent's subtree. Explicit clean-up and daily clean-up create a new version even when there is nothing to remove.
+
+## Data and backup behavior
+
+The app-private database is `todos-as-text.sqlite`. Tables are `channels`, `versions`, and `settings`. There is one editable head per channel; SQLite triggers reject updates or deletion of historical versions. Snapshot creation and daily sweeps run in transactions. A daily sweep and its date marker commit together.
+
+Export saves current edits and closes the SQLite connection before copying the database, producing a standalone SQLite file. Import validates the app identifier, schema version, integrity, references, and exactly one current head per list. It copies data into the app-owned schema in one transaction, rather than running SQL from the imported database. Invalid or incompatible imports leave existing data intact. Imports are limited to 50 MiB and 100,000 versions.
+
+**Import replaces all lists and their history.** The app asks you to confirm before choosing the file. Export first to preserve the existing workspace. Automatic clean-up remains a device-local preference; importing marks today as swept so imported heads are not immediately cleaned again. Backups contain readable, unencrypted text. Store them somewhere appropriate for your notes.
+
+## Build
+
+Open the project directory in Android Studio, select a JDK 17, install Android SDK Platform 35 and Build Tools 35.0.0, and let Gradle sync. The checked-in wrapper uses Gradle 8.11.1 with Android Gradle Plugin 8.9.3.
+
+```powershell
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+```
+
+The normal build output is `app/build/outputs/apk/debug/app-debug.apk`. On Unix-like hosts, use `sh ./gradlew` instead.
+
+## Verification
+
+See [VERIFICATION.md](VERIFICATION.md) for the checks completed on this build and emulator screenshots.
+
+Eight local unit tests cover clean-up semantics, indentation, prose, empty lines, and idempotence. Device integration checks exercise SQLite history protection, version creation, default naming, daily sweeps, export/import round trips, and rejected imports against real Android SQLite.
+
+Run the device checks only with an emulator or test device attached:
+
+```powershell
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w com.todosastext.app.test/com.todosastext.app.StoreInstrumentation
+```
+
+The integration runner uses a separate database inside the app cache directory and does not modify the workspace database. It prints PASS or FAIL and an instrumentation result code. Manual QA should also check keyboard resizing, portrait/landscape, file picker permissions, large font settings, and importing on a second device.
+
+The implementation uses Android's [Storage Access Framework](https://developer.android.com/training/data-storage/shared/documents-files) for file transfers. Build versions follow the [AGP 8.9 compatibility requirements](https://developer.android.com/build/releases/agp-8-9-0-release-notes).

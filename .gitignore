@@ -1,0 +1,11 @@
+.tools/
+.gradle/
+local.properties
+**/build/
+*.iml
+.idea/
+*.sqlite
+*.sqlite-*
+*.jks
+*.keystore
+keystore.properties
