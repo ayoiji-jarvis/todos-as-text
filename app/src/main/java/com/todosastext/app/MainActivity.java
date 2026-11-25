@@ -67,7 +67,7 @@ public final class MainActivity extends Activity {
     private Button button(String label,boolean primary,Runnable action) {
         Button b=new Button(this); b.setText(label); b.setTextSize(14); b.setAllCaps(false); b.setTextColor(primary?Color.WHITE:INK);
         LinearLayout.LayoutParams spacing=new LinearLayout.LayoutParams(-1,-2);
-        spacing.setMargins(0,dp(3),0,dp(3)); b.setLayoutParams(spacing);
+        spacing.setMargins(0,dp(6),0,dp(6)); b.setLayoutParams(spacing);
         b.setMinHeight(dp(48)); b.setMinimumWidth(0); pad(b,14,0);
         // Theme elevation shadows get clipped by the tightly stacked dashboard rows.
         // Keep buttons flat, with press feedback bounded to the rounded outline.
@@ -165,7 +165,7 @@ public final class MainActivity extends Activity {
             toggle.setGravity(Gravity.START|Gravity.CENTER_VERTICAL); card.addView(toggle);
             LinearLayout details=column(); details.addView(readOnlyBody(head.text.isEmpty()?"Empty note":head.text,Color.WHITE));
             LinearLayout actions=new LinearLayout(this);
-            pad(actions,0,3);
+            pad(actions,0,6);
             actions.addView(button("Open list",false,()->openList(c.id)),new LinearLayout.LayoutParams(0,-2,1));
             actions.addView(button("Email note",false,()->email(c.name,head.text)),new LinearLayout.LayoutParams(0,-2,1));
             details.addView(actions); card.addView(details);

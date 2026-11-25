@@ -1,5 +1,9 @@
 # Verification
 
+## Version 1.1.4 — November 24, 2026
+
+Doubled stacked-button top/bottom margins and dashboard action-row vertical padding from 3 dp to 6 dp. APK build and signature verification passed; lint reported 0 errors and 8 localization warnings. Refreshed the APK and checksum. Emulator visual checks and data-layer tests were not rerun for this spacing-only adjustment; screenshots below show their recorded versions.
+
 ## Version 1.1.3 — November 24, 2026
 
 Added 3 dp top/bottom margins to vertically stacked buttons and matching spacing around dashboard action rows. Build and APK signature verification passed; lint reported 0 errors and 8 localization warnings. Installed over the existing emulator app and visually checked the dashboard: buttons are separated from adjacent note surfaces by a small visible gap. Updated the dashboard screenshot, APK, and checksum. Data-layer tests were not rerun for this layout-only change.

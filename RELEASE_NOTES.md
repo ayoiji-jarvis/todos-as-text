@@ -1,3 +1,7 @@
+# Todos as Text v1.1.4
+
+- Doubled the vertical spacing above and below stacked buttons and dashboard action rows from 3 dp to 6 dp.
+
 # Todos as Text v1.1.3
 
 - Added 3 dp above and below vertically stacked buttons, with matching vertical spacing around dashboard action rows, so rounded edges no longer touch adjacent content.
