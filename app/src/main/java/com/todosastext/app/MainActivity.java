@@ -184,9 +184,9 @@ public final class MainActivity extends Activity {
     }
     private void openList(long id) { save(); selected=id; hideKeyboard(); closeDrawer(); refresh(true); }
     private String listName(long id) { for(NoteStore.Channel c:store.channels())if(c.id==id)return c.name; return "Todos as Text"; }
-    private void email(String subject,String body) {
+    private void email(String listName,String body) {
         Intent intent=new Intent(Intent.ACTION_SENDTO,android.net.Uri.parse("mailto:"));
-        intent.putExtra(Intent.EXTRA_SUBJECT,subject); intent.putExtra(Intent.EXTRA_TEXT,body);
+        intent.putExtra(Intent.EXTRA_SUBJECT,listName+" todos - "+LocalDate.now()); intent.putExtra(Intent.EXTRA_TEXT,body);
         try { startActivity(intent); } catch(ActivityNotFoundException e) { toast("Install or configure an email app to email a note."); }
     }
     private void addVersion(NoteStore.Version version) {

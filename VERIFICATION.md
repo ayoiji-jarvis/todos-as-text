@@ -1,5 +1,9 @@
 # Verification
 
+## Version 1.1.2 — November 24, 2026
+
+Updated the shared email subject builder to use `{list name} todos - {YYYY-MM-DD}` with the device's local date at share time. All note and Top Items email actions use this same path; plain-text bodies are unchanged. APK build and signature verification passed; Android lint reported 0 errors and 8 localization warnings. Refreshed the distributed APK and SHA-256 checksum. Email delivery and the data-layer tests were not rerun for this formatting-only change.
+
 ## Version 1.1.1 — November 24, 2026
 
 Button styling fix: disabled theme-provided elevation/state animations and used a rounded, masked ripple background in the shared button helper. The Android build passed, lint reported 0 errors and 8 localization warnings, and APK signature verification passed. The APK installed over the existing emulator app. Expanded and collapsed dashboard rows were visually checked for clean corners; tapping still expands/collapses notes. This visual-only change did not rerun the data-layer tests recorded below. The supplied physical device has not been retested.

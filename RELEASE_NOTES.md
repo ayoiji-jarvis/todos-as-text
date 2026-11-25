@@ -1,3 +1,7 @@
+# Todos as Text v1.1.2
+
+- Email subjects now use `{list name} todos - {YYYY-MM-DD}`, using the device's local date when sharing. This applies to dashboard notes, current notes, historical snapshots, and the Top Items summary.
+
 # Todos as Text v1.1.1
 
 - Removed native button elevation and elevation animations that produced clipped shadows and dirty-looking corners, especially on collapsed dashboard rows.
