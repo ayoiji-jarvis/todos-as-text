@@ -1,5 +1,9 @@
 # Verification
 
+## Version 1.1.3 — November 24, 2026
+
+Added 3 dp top/bottom margins to vertically stacked buttons and matching spacing around dashboard action rows. Build and APK signature verification passed; lint reported 0 errors and 8 localization warnings. Installed over the existing emulator app and visually checked the dashboard: buttons are separated from adjacent note surfaces by a small visible gap. Updated the dashboard screenshot, APK, and checksum. Data-layer tests were not rerun for this layout-only change.
+
 ## Version 1.1.2 — November 24, 2026
 
 Updated the shared email subject builder to use `{list name} todos - {YYYY-MM-DD}` with the device's local date at share time. All note and Top Items email actions use this same path; plain-text bodies are unchanged. APK build and signature verification passed; Android lint reported 0 errors and 8 localization warnings. Refreshed the distributed APK and SHA-256 checksum. Email delivery and the data-layer tests were not rerun for this formatting-only change.
