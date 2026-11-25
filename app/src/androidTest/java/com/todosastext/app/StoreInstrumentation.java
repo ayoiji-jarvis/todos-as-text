@@ -61,8 +61,24 @@ public final class StoreInstrumentation extends Instrumentation {
                 blocked=false;
                 try { store.getWritableDatabase().execSQL("UPDATE versions SET body='changed' WHERE current=0"); } catch(Exception expected) { blocked=true; }
                 check(blocked,"Import reinstalls immutability guards");
+                store.save(id,"- one\nx done\n  - hidden"); store.save(second,"o canceled\n- two");
+                int firstCount=store.versions(id).size(), secondCount=store.versions(second).size();
+                check(store.currentNotes().size()==2,"Dashboard reads only current heads");
+                check(store.snapshotAll(false)==2,"Snapshot All covers all lists");
+                check(store.versions(id).size()==firstCount+1 && store.versions(second).size()==secondCount+1 && last(store,id).text.equals("- one\nx done\n  - hidden"),"Bulk snapshot preserves exact text");
+                check(store.snapshotAll(true)==2 && last(store,id).text.equals("- one") && last(store,second).text.equals("- two"),"Clean All cleans every head");
+                check(store.versions(id).get(firstCount).text.equals("- one\nx done\n  - hidden"),"Clean All preserves frozen history");
+                int countBefore=store.versions(id).size();
+                store.getWritableDatabase().execSQL("CREATE TRIGGER fail_bulk BEFORE UPDATE ON versions WHEN OLD.current=1 AND OLD.channel_id="+second+" BEGIN SELECT RAISE(ABORT,'test failure'); END");
+                boolean rolledBack=false;
+                try { store.snapshotAll(true); } catch(Exception expected) { rolledBack=true; }
+                store.getWritableDatabase().execSQL("DROP TRIGGER fail_bulk");
+                check(rolledBack && store.versions(id).size()==countBefore && last(store,id).current,"Bulk operation rolls back all lists on failure");
+                store.putSetting("newest_first","1");
+                ByteArrayOutputStream again=new ByteArrayOutputStream(); store.exportTo(again);
+                check(store.setting("newest_first","0").equals("1"),"History order survives database reopen");
             }
-            result.putString("stream","\nPASS: 15 SQLite integration checks\n"); finish(Activity.RESULT_OK,result);
+            result.putString("stream","\nPASS: 22 SQLite integration checks\n"); finish(Activity.RESULT_OK,result);
         } catch(Throwable error) {
             result.putString("stream","\nFAIL: "+android.util.Log.getStackTraceString(error)); finish(Activity.RESULT_CANCELED,result);
         }

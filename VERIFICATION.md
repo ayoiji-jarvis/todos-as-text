@@ -1,5 +1,35 @@
 # Verification
 
+## Version 1.1.1 — November 24, 2026
+
+Button styling fix: disabled theme-provided elevation/state animations and used a rounded, masked ripple background in the shared button helper. The Android build passed, lint reported 0 errors and 8 localization warnings, and APK signature verification passed. The APK installed over the existing emulator app. Expanded and collapsed dashboard rows were visually checked for clean corners; tapping still expands/collapses notes. This visual-only change did not rerun the data-layer tests recorded below. The supplied physical device has not been retested.
+
+[Collapsed dashboard with flat buttons](screenshots/dashboard-flat-buttons.png)
+
+## Version 1.1.0 — November 23, 2026
+
+Built and installed the updated development-signed APK on the existing Android 10 / API 29 emulator. The database format remains version 1, preserving existing workspace and backup compatibility.
+
+| Check | Result |
+| --- | --- |
+| Debug app and test APK builds | Passed |
+| Unit tests | 14 passed (8 clean-up, 6 Top Items) |
+| SQLite integration checks | 22 passed, including current-head queries, both bulk operations, history preservation, whole-workspace rollback on failure, and ordering preference persistence |
+| Android lint | 0 errors; 8 localization warnings |
+| APK signature | Verified, APK Signature Scheme v2; installed over the existing app |
+| Dashboard | Current notes shown read-only; empty notes handled; Top Items contains the first two pending task lines per list |
+| Collapse and navigation | Card collapse hides note body/actions; Dashboard appears above Your lists in the drawer; Open list navigates to editing |
+| Bulk actions | Dashboard Snapshot and Clean All exercised; per-list history shows the resulting versions |
+| History ordering | Newest-first puts the current note before its frozen history; both options available; preference survives database reopen |
+| Email | Test-only email receiver captured the exact subject and plain-text body for both a current note and Top Items; no email sent |
+| Restart | App opens on Dashboard and retains current notes |
+
+[Dashboard screenshot](screenshots/dashboard.png)
+
+The test email receiver exists only in the separate test APK. Actual email delivery and every third-party email client's behavior have not been tested. The app opens the user's email app for review and sending. Physical-device testing remains outstanding.
+
+## Original version 1.0 verification
+
 Verified November 3, 2026, using the checked-in Gradle wrapper and an accelerated Android 10 / API 29 emulator at 412 × 892 pixels.
 
 | Check | Result |

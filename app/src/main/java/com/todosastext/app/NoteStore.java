@@ -76,6 +76,9 @@ public final class NoteStore extends SQLiteOpenHelper {
     public synchronized List<Version> versions(long channel) {
         return readVersions(getReadableDatabase()," WHERE channel_id=? ORDER BY id",new String[]{""+channel});
     }
+    public synchronized List<Version> currentNotes() {
+        return readVersions(getReadableDatabase()," WHERE current=1 ORDER BY channel_id",null);
+    }
     private static List<Version> readVersions(SQLiteDatabase db,String clause,String[] args) {
         List<Version> result=new ArrayList<>();
         try(Cursor c=db.rawQuery("SELECT id,channel_id,body,created_at,captured_at,reason,current FROM versions"+clause,args)) {
@@ -91,6 +94,14 @@ public final class NoteStore extends SQLiteOpenHelper {
         SQLiteDatabase db=getWritableDatabase(); db.beginTransaction();
         try { advance(db,channel,clean?"Clean-up":"Snapshot",clean,System.currentTimeMillis()); db.setTransactionSuccessful(); }
         finally { db.endTransaction(); }
+    }
+    public synchronized int snapshotAll(boolean clean) {
+        SQLiteDatabase db=getWritableDatabase(); db.beginTransaction();
+        try {
+            List<Channel> lists=channels(); long now=System.currentTimeMillis();
+            for(Channel c:lists) advance(db,c.id,clean?"Clean-up":"Snapshot",clean,now);
+            db.setTransactionSuccessful(); return lists.size();
+        } finally { db.endTransaction(); }
     }
     private static void advance(SQLiteDatabase db,long channel,String reason,boolean clean,long now) {
         List<Version> rows=readVersions(db," WHERE channel_id=? AND current=1",new String[]{""+channel});

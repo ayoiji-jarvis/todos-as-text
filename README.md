@@ -8,12 +8,18 @@ The built debug APK is provided at `dist/Todos-as-Text-debug.apk`. Copy it to yo
 
 ## Use
 
+- The app opens on the **Dashboard**. Read the current note from every list, expand or collapse each card, and tap **Open list** to edit it. The drawer's **Dashboard** link sits above **Your lists**.
+- **Top Items** combines the first two pending `-` task lines from each list into one selectable, read-only note, labeled by list name. Indented pending subtasks count as items. Completed/canceled parents and their children are excluded; prose is not treated as a task.
+- On the Dashboard, **Clean All** freezes and cleans every list; **Snapshot** freezes every list and creates identical editable copies. Each bulk action is one transaction across all lists, including empty lists.
+- Tap **Email note** on a dashboard card or any current/historical note, or **Email Top Items** on the summary. The email app opens with a subject and the exact plain-text body, without attachments. Choose recipients and send from the email app. An email app must be installed and configured.
+- Choose **History order** in the top-right menu to put the newest version at the top or bottom. The preference persists on this device and does not reorder lines within notes or change Top Items selection.
+
 - Open the left drawer and tap **New list**. Give it a name, or leave the name blank for `YYYY-MM-DD Untitled`.
 - Write any text in the **Current note**. Edits save automatically after a short pause, when changing lists, and when leaving the app. Editing never adds a version.
 - Use `- task`, indented `    - subtask`, `x finished`, and `o canceled`. Change the leading marker to mark an item; the app keeps the text freely editable.
 - Tap **Clean Up** to freeze the current text in history and create an editable copy without completed or canceled items.
 - Tap **Snapshot** to freeze the current text and continue in an identical editable copy.
-- Scroll upward to read and select text from earlier, immutable snapshots. Each shows the local date and time it was captured.
+- Scroll through earlier, immutable snapshots. Each shows the local date and time it was captured.
 - In the top-right menu, enable **Automatic clean-up** for one sweep across every list per local calendar day, on first open/foreground. Enabling runs today's sweep immediately if it has not already run. This uses foreground app entry, not a background alarm.
 - Use **Export SQLite backup** and **Import SQLite backup** in the menu to move your workspace to another device through Android's file picker.
 
@@ -45,7 +51,7 @@ The normal build output is `app/build/outputs/apk/debug/app-debug.apk`. On Unix-
 
 See [VERIFICATION.md](VERIFICATION.md) for the checks completed on this build and emulator screenshots.
 
-Eight local unit tests cover clean-up semantics, indentation, prose, empty lines, and idempotence. Device integration checks exercise SQLite history protection, version creation, default naming, daily sweeps, export/import round trips, and rejected imports against real Android SQLite.
+Fourteen local unit tests cover clean-up semantics, indentation, prose, empty lines, idempotence, and Top Items selection. Twenty-two device integration checks exercise SQLite history protection, version creation, default naming, daily sweeps, export/import round trips, rejected imports, current-head queries, bulk clean-up/snapshot behavior, whole-workspace rollback, and history-order persistence against real Android SQLite.
 
 Run the device checks only with an emulator or test device attached:
 

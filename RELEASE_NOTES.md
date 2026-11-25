@@ -1,3 +1,24 @@
+# Todos as Text v1.1.1
+
+- Removed native button elevation and elevation animations that produced clipped shadows and dirty-looking corners, especially on collapsed dashboard rows.
+- Kept rounded button fills and borders, with press ripples masked to the rounded shape.
+- Applied the fix through the shared button helper to dashboard, navigation, email, and footer buttons.
+
+Validation: APK build and signature verification passed; lint reported 0 errors. Expanded and collapsed dashboard buttons were visually checked on the Android emulator. The update installed over the existing app.
+
+# Todos as Text v1.1.0
+
+- Added a Dashboard homepage with collapsible, read-only current notes and a link above Your lists in the drawer.
+- Added Top Items: the first two pending task lines per list, combined into one read-only summary. Indented subtasks count; closed parents' children are excluded.
+- Added Email note to dashboard cards and current/historical versions, plus Email Top Items. Email opens a composer with a plain-text body for the user to review and send.
+- Added a persistent History order preference for newest at the top or bottom (default: bottom).
+- Added Dashboard Clean All and Snapshot actions, each applied to all lists in one transaction.
+- Existing SQLite workspaces and backups remain compatible. The APK is development-signed and supports Android 8.0 or later.
+
+Validation: 14 unit tests and 22 Android SQLite integration checks passed. Android lint reported 0 errors and 8 localization warnings. Emulator checks covered the dashboard, collapse/navigation, bulk actions, history order, restart, and captured email bodies without sending a message.
+
+See `VERIFICATION.md` for details.
+
 # Todos as Text v1.0.0
 
 The first release of Todos as Text: an offline Android app for free-text todo lists with immutable snapshot history.
