@@ -1,20 +1,48 @@
 package com.todosastext.app;
 
-/** The first two pending task lines, in text order, excluding closed subtrees. */
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Both summaries use the same active task lines and retain their original text. */
 public final class TopItems {
+    private static final Pattern GROUP = Pattern.compile("\\[([^\\[\\]]*)\\]\\s*");
     private TopItems() {}
 
-    public static String from(String note) {
-        StringBuilder result = new StringBuilder();
-        int count = 0;
-        for (String line : Cleanup.clean(note).split("\n", -1)) {
-            String content = line.trim();
-            if (!content.startsWith("-") ||
-                    (content.length() > 1 && !Character.isWhitespace(content.charAt(1)))) continue;
-            if (result.length() > 0) result.append('\n');
-            result.append(line);
-            if (++count == 2) break;
+    public static final class Summary {
+        public final String top, critical;
+        Summary(String top, String critical) { this.top=top; this.critical=critical; }
+    }
+
+    public static String from(String note) { return summarize(note,2).top; }
+
+    public static Summary summarize(String note, int limit) {
+        StringBuilder top=new StringBuilder(), critical=new StringBuilder();
+        int remaining=Math.max(1,Math.min(5,limit));
+        for(String line:Cleanup.clean(note).split("\n")) {
+            String task=line.trim();
+            if(!task.startsWith("-")) continue;
+            if(task.length()>1 && !Character.isWhitespace(task.charAt(1)) && task.charAt(1)!='[') continue;
+            if(remaining>0) {
+                appendLine(top,line);
+                remaining--;
+            }
+            Matcher groups=GROUP.matcher(task.substring(1).trim());
+            int start=0;
+            boolean flagged=false;
+            while(groups.region(start,groups.regionEnd()).lookingAt()) {
+                for(String token:groups.group(1).split("[,{}]")) {
+                    String directive=token.trim();
+                    if(directive.equalsIgnoreCase("critical") || directive.equalsIgnoreCase("p0") || directive.equalsIgnoreCase("p1")) flagged=true;
+                }
+                start=groups.end();
+            }
+            if(flagged) appendLine(critical,line);
         }
-        return result.toString();
+        return new Summary(top.toString(),critical.toString());
+    }
+
+    private static void appendLine(StringBuilder dest,String line) {
+        if(dest.length()>0) dest.append('\n');
+        dest.append(line);
     }
 }

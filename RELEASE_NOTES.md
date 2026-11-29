@@ -1,3 +1,10 @@
+# Todos as Text v1.2.0
+
+- Flag a task with `-[p0]`, `-[critical]`, or `-[p1]` to include it in Critical Todos. Tags can share a bracket or appear in consecutive brackets immediately after the dash.
+- The dashboard shows Critical Todos and Top Items. Set Top Items to one through five tasks per active list in the workspace menu. The default is two.
+- Hold and drag list names in the drawer to reorder them. The dashboard follows this order. The drawer scrollbar is hidden and the footer buttons have a wider gap.
+- Archive a list from its menu and restore it from the workspace menu. Archived notes keep their history, skip clean-up and bulk snapshots, and travel with backups.
+
 # Todos as Text v1.1.4
 
 - Doubled the vertical spacing above and below stacked buttons and dashboard action rows from 3 dp to 6 dp.

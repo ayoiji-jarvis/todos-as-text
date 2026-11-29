@@ -31,11 +31,12 @@ public final class NoteStore extends SQLiteOpenHelper {
         }
     }
 
-    public NoteStore(Context context) { super(context, FILE_NAME, null, 1); this.context=context; }
+    public NoteStore(Context context) { super(context, FILE_NAME, null, 2); this.context=context; }
     @Override public void onConfigure(SQLiteDatabase db) { db.setForeignKeyConstraintsEnabled(true); }
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("PRAGMA application_id=" + APP_ID);
         db.execSQL("CREATE TABLE channels(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,created_at INTEGER NOT NULL)");
+        addOrganizationColumns(db);
         db.execSQL("CREATE TABLE versions(id INTEGER PRIMARY KEY AUTOINCREMENT,channel_id INTEGER NOT NULL REFERENCES channels(id),body TEXT NOT NULL,created_at INTEGER NOT NULL,captured_at INTEGER,reason TEXT NOT NULL,current INTEGER NOT NULL CHECK(current IN(0,1)),CHECK((current=1 AND captured_at IS NULL) OR (current=0 AND captured_at IS NOT NULL)))");
         db.execSQL("CREATE UNIQUE INDEX one_head ON versions(channel_id) WHERE current=1");
         db.execSQL("CREATE INDEX timeline ON versions(channel_id,id)");
@@ -47,14 +48,41 @@ public final class NoteStore extends SQLiteOpenHelper {
         db.execSQL("CREATE TRIGGER immutable_delete BEFORE DELETE ON versions WHEN OLD.current=0 BEGIN SELECT RAISE(ABORT,'Snapshots are immutable'); END");
     }
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        throw new IllegalStateException("Unsupported database version");
+        if (oldVersion != 1 || newVersion != 2) throw new IllegalStateException("Unsupported database version");
+        addOrganizationColumns(db);
+    }
+    private static void addOrganizationColumns(SQLiteDatabase db) {
+        db.execSQL("ALTER TABLE channels ADD COLUMN archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0,1))");
+        db.execSQL("ALTER TABLE channels ADD COLUMN position INTEGER NOT NULL DEFAULT 0");
     }
     public synchronized List<Channel> channels() {
+        return channels(false);
+    }
+    public synchronized List<Channel> channels(boolean archived) {
         List<Channel> result = new ArrayList<>();
-        try (Cursor c=getReadableDatabase().rawQuery("SELECT id,name FROM channels ORDER BY created_at,id",null)) {
+        try (Cursor c=getReadableDatabase().rawQuery("SELECT id,name FROM channels WHERE archived=? ORDER BY position,created_at,id",new String[]{archived?"1":"0"})) {
             while(c.moveToNext()) result.add(new Channel(c.getLong(0),c.getString(1)));
         }
         return result;
+    }
+    public synchronized void setArchived(long id, boolean archived) {
+        getWritableDatabase().execSQL("UPDATE channels SET archived=? WHERE id=?",new Object[]{archived?1:0,id});
+    }
+    public synchronized void moveChannel(long id, int index) {
+        SQLiteDatabase db=getWritableDatabase();
+        db.beginTransaction();
+        try {
+            List<Channel> active=channels();
+            int from=0;
+            while(from<active.size() && active.get(from).id!=id) from++;
+            if(from==active.size() || from==index) return;
+            Channel moved=active.remove(from);
+            active.add(index,moved);
+            for(int i=0;i<active.size();i++) {
+                db.execSQL("UPDATE channels SET position=? WHERE id=?",new Object[]{i,active.get(i).id});
+            }
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
     }
     public synchronized long createChannel(String name) {
         SQLiteDatabase db=getWritableDatabase(); db.beginTransaction();
@@ -63,6 +91,7 @@ public final class NoteStore extends SQLiteOpenHelper {
             ContentValues values=new ContentValues();
             values.put("name", name.trim().isEmpty() ? LocalDate.now()+" Untitled" : name.trim());
             values.put("created_at",now);
+            values.put("position",Long.parseLong(scalar(db,"SELECT COALESCE(MAX(position),-1)+1 FROM channels")));
             long id=db.insertOrThrow("channels",null,values);
             insertHead(db,id,"",now);
             db.setTransactionSuccessful(); return id;
@@ -77,7 +106,7 @@ public final class NoteStore extends SQLiteOpenHelper {
         return readVersions(getReadableDatabase()," WHERE channel_id=? ORDER BY id",new String[]{""+channel});
     }
     public synchronized List<Version> currentNotes() {
-        return readVersions(getReadableDatabase()," WHERE current=1 ORDER BY channel_id",null);
+        return readVersions(getReadableDatabase()," WHERE current=1 AND channel_id IN (SELECT id FROM channels WHERE archived=0) ORDER BY channel_id",null);
     }
     private static List<Version> readVersions(SQLiteDatabase db,String clause,String[] args) {
         List<Version> result=new ArrayList<>();
@@ -144,16 +173,19 @@ public final class NoteStore extends SQLiteOpenHelper {
             try(OutputStream output=new FileOutputStream(incoming)) { copy(input,output,50L*1024*1024); }
             try(SQLiteDatabase source=SQLiteDatabase.openDatabase(incoming.getPath(),null,SQLiteDatabase.OPEN_READONLY)) {
                 require(scalar(source,"PRAGMA application_id").equals(""+APP_ID),"This is not a Todos as Text database.");
-                require(scalar(source,"PRAGMA user_version").equals("1"),"Unsupported backup version.");
+                int backupVersion=source.getVersion();
+                require(backupVersion==1 || backupVersion==2,"Unsupported backup version.");
                 require(scalar(source,"PRAGMA integrity_check").equals("ok"),"The database is damaged.");
                 try(Cursor c=source.rawQuery("PRAGMA foreign_key_check",null)) { require(!c.moveToFirst(),"Broken list references."); }
                 require(Long.parseLong(scalar(source,"SELECT count(*) FROM versions"))<=100000,"Backup contains too many versions.");
                 List<Version> versions=readVersions(source," ORDER BY id",null);
                 List<ContentValues> channels=new ArrayList<>();
-                try(Cursor c=source.rawQuery("SELECT id,name,created_at FROM channels",null)) {
+                String organization=backupVersion==1?"0,0":"archived,position";
+                try(Cursor c=source.rawQuery("SELECT id,name,created_at,"+organization+" FROM channels",null)) {
                     while(c.moveToNext()) {
                         ContentValues v=new ContentValues(); v.put("id",c.getLong(0)); v.put("name",c.getString(1)); v.put("created_at",c.getLong(2)); channels.add(v);
                         require(c.getString(1)!=null,"List name is missing.");
+                        v.put("archived",c.getLong(3)); v.put("position",c.getLong(4));
                     }
                 }
                 require(scalar(source,"SELECT count(*) FROM channels c WHERE (SELECT count(*) FROM versions v WHERE v.channel_id=c.id AND v.current=1) != 1").equals("0"),"Each list must have one current note.");

@@ -1,5 +1,11 @@
 # Verification
 
+## Version 1.2.0 — November 28, 2026
+
+The debug build and signature verification passed. All 16 unit tests and 27 Android SQLite integration checks passed. Lint reported zero errors and six warnings. The emulator upgraded an existing workspace and retained its lists. A long-press drag swapped two drawer rows. Archiving and restoring a flagged list through the menu removed and restored its critical summary. Setting Top Items to one reduced the summary and persisted through a cold restart. SQLite checks covered archive exclusion from bulk operations and archive/order/history preservation across a backup round trip.
+
+[Dashboard with Critical Todos and Top Items](screenshots/dashboard.png)
+
 ## Version 1.1.4 — November 24, 2026
 
 Doubled stacked-button top/bottom margins and dashboard action-row vertical padding from 3 dp to 6 dp. APK build and signature verification passed; lint reported 0 errors and 8 localization warnings. Refreshed the APK and checksum. Emulator visual checks and data-layer tests were not rerun for this spacing-only adjustment; screenshots below show their recorded versions.

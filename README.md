@@ -8,10 +8,12 @@ The built debug APK is provided at `dist/Todos-as-Text-debug.apk`. Copy it to yo
 
 ## Use
 
-- The app opens on the **Dashboard**. Read the current note from every list, expand or collapse each card, and tap **Open list** to edit it. The drawer's **Dashboard** link sits above **Your lists**.
-- **Top Items** combines the first two pending `-` task lines from each list into one selectable, read-only note, labeled by list name. Indented pending subtasks count as items. Completed/canceled parents and their children are excluded; prose is not treated as a task.
-- On the Dashboard, **Clean All** freezes and cleans every list; **Snapshot** freezes every list and creates identical editable copies. Each bulk action is one transaction across all lists, including empty lists.
-- Tap **Email note** on a dashboard card or any current/historical note, or **Email Top Items** on the summary. The email app opens with a subject formatted as `{list name} todos - {YYYY-MM-DD}`, using the device's local date when sharing, and the exact plain-text body, without attachments. The summary uses `Top Items` as its name. Choose recipients and send from the email app. An email app must be installed and configured.
+- **Critical Todos** appears first on the dashboard and includes every pending task marked `-[p0]`, `-[critical]`, or `-[p1]`. A space after the dash is optional. You can combine directives as in `- [work, critical] Call the vendor` or `-[work][p0] Call the vendor`. Directives must precede the task text. Completed and canceled subtrees are excluded from both summaries.
+- **Top Items** shows the first pending tasks from each active list, including subtasks. Choose **Top Items per list** in the workspace menu for a limit of 1–5 (default 2). Both summaries follow the drawer order.
+- Open a list in the left drawer to read or edit it. Hold a list name, drag it onto the desired row, and release to change its position.
+- Choose **Archive list** in an open list's menu. Use **Restore archived list** in the workspace menu to bring it back with its notes and snapshots. Archives and list order are included in SQLite backups. Older backups import as active lists in creation order.
+- Dashboard **Clean All** and **Snapshot** apply to every active list in one transaction, including empty lists.
+- Tap **Email note** in a list, or email either dashboard summary. The email app opens with the subject `{list name} todos - {YYYY-MM-DD}` and the plain-text body.
 - Choose **History order** in the top-right menu to put the newest version at the top or bottom. The preference persists on this device and does not reorder lines within notes or change Top Items selection.
 
 - Open the left drawer and tap **New list**. Give it a name, or leave the name blank for `YYYY-MM-DD Untitled`.
@@ -20,7 +22,7 @@ The built debug APK is provided at `dist/Todos-as-Text-debug.apk`. Copy it to yo
 - Tap **Clean Up** to freeze the current text in history and create an editable copy without completed or canceled items.
 - Tap **Snapshot** to freeze the current text and continue in an identical editable copy.
 - Scroll through earlier, immutable snapshots. Each shows the local date and time it was captured.
-- In the top-right menu, enable **Automatic clean-up** for one sweep across every list per local calendar day, on first open/foreground. Enabling runs today's sweep immediately if it has not already run. This uses foreground app entry, not a background alarm.
+- In the top-right menu, enable **Automatic clean-up** for one sweep across every active list per local calendar day, on first open/foreground. Enabling runs today's sweep immediately if it has not already run. This uses foreground app entry, not a background alarm.
 - Use **Export SQLite backup** and **Import SQLite backup** in the menu to move your workspace to another device through Android's file picker.
 
 ## Clean-up rules
@@ -51,7 +53,7 @@ The normal build output is `app/build/outputs/apk/debug/app-debug.apk`. On Unix-
 
 See [VERIFICATION.md](VERIFICATION.md) for the checks completed on this build and emulator screenshots.
 
-Fourteen local unit tests cover clean-up semantics, indentation, prose, empty lines, idempotence, and Top Items selection. Twenty-two device integration checks exercise SQLite history protection, version creation, default naming, daily sweeps, export/import round trips, rejected imports, current-head queries, bulk clean-up/snapshot behavior, whole-workspace rollback, and history-order persistence against real Android SQLite.
+Sixteen local unit tests cover clean-up semantics, indentation, prose, empty lines, idempotence, and Top Items selection. Twenty-seven device integration checks exercise SQLite history protection, version creation, default naming, daily sweeps, export/import round trips, rejected imports, current-head queries, bulk clean-up/snapshot behavior, whole-workspace rollback, and history-order persistence against real Android SQLite.
 
 Run the device checks only with an emulator or test device attached:
 

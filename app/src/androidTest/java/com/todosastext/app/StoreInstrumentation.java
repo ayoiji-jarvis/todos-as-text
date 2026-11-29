@@ -77,8 +77,22 @@ public final class StoreInstrumentation extends Instrumentation {
                 store.putSetting("newest_first","1");
                 ByteArrayOutputStream again=new ByteArrayOutputStream(); store.exportTo(again);
                 check(store.setting("newest_first","0").equals("1"),"History order survives database reopen");
+                store.moveChannel(second,0);
+                check(store.channels().get(0).id==second,"Drag order persisted");
+                store.setArchived(second,true);
+                int archivedVersions=store.versions(second).size();
+                store.putSetting("last_sweep","2000-01-01");
+                check(store.snapshotAll(false)==1 && store.snapshotAll(true)==1 && store.dailySweep()==1,"Bulk actions skip archived lists");
+                check(store.currentNotes().size()==1 && store.versions(second).size()==archivedVersions,"Archive preserves history");
+                ByteArrayOutputStream organized=new ByteArrayOutputStream();
+                store.exportTo(organized);
+                store.setArchived(second,false);
+                store.importFrom(new ByteArrayInputStream(organized.toByteArray()));
+                check(store.channels(true).get(0).id==second,"Archive survives backup round trip");
+                store.setArchived(second,false);
+                check(store.channels().get(0).id==second && store.versions(second).size()==archivedVersions,"Restore recovers list order and history");
             }
-            result.putString("stream","\nPASS: 22 SQLite integration checks\n"); finish(Activity.RESULT_OK,result);
+            result.putString("stream","\nPASS: 27 SQLite integration checks\n"); finish(Activity.RESULT_OK,result);
         } catch(Throwable error) {
             result.putString("stream","\nFAIL: "+android.util.Log.getStackTraceString(error)); finish(Activity.RESULT_CANCELED,result);
         }

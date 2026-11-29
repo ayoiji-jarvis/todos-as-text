@@ -26,7 +26,6 @@ public final class MainActivity extends Activity {
     private EditText editor;
     private TextView title, savedLabel;
     private Button cleanButton;
-    private final Set<Long> collapsed=new HashSet<>();
     private View scrim;
     private boolean loading, busy, drawerOpen;
     private final Handler handler=new Handler(Looper.getMainLooper());
@@ -36,7 +35,6 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state); store=new NoteStore(this);
         selected=state==null ? -1 : state.getLong("selected",-1);
-        if(state!=null) { long[] ids=state.getLongArray("collapsed"); if(ids!=null)for(long id:ids)collapsed.add(id); }
         build(); refresh(true);
     }
     @Override protected void onResume() {
@@ -49,8 +47,7 @@ public final class MainActivity extends Activity {
     @Override protected void onPause() { save(); super.onPause(); }
     @Override protected void onSaveInstanceState(Bundle state) {
         save(); state.putLong("selected",selected);
-        long[] ids=new long[collapsed.size()]; int i=0; for(long id:collapsed)ids[i++]=id;
-        state.putLongArray("collapsed",ids); super.onSaveInstanceState(state);
+        super.onSaveInstanceState(state);
     }
     private boolean newestFirst() { return store.setting("newest_first","0").equals("1"); }
     @Override protected void onDestroy() {
@@ -107,7 +104,7 @@ public final class MainActivity extends Activity {
         savedLabel=text("Edits save automatically on this device",11,MUTED); footer.addView(savedLabel);
         LinearLayout actions=new LinearLayout(this); actions.setPadding(0,dp(10),0,0);
         Button snapshot=button("Snapshot",false,()->advance(false)); cleanButton=button("✦  Clean Up",true,()->advance(true));
-        LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,dp(50),1); left.setMarginEnd(dp(10)); actions.addView(snapshot,left); actions.addView(cleanButton,new LinearLayout.LayoutParams(0,dp(50),1)); footer.addView(actions); page.addView(footer);
+        LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,dp(50),1); left.setMarginEnd(dp(18)); actions.addView(snapshot,left); actions.addView(cleanButton,new LinearLayout.LayoutParams(0,dp(50),1)); footer.addView(actions); page.addView(footer);
         scrim=new View(this); scrim.setBackgroundColor(0x77000000); scrim.setOnClickListener(v->toggleDrawer()); root.addView(scrim,new FrameLayout.LayoutParams(-1,-1));
         drawer=column(); drawer.setBackgroundColor(PURPLE); pad(drawer,20,24);
         FrameLayout.LayoutParams drawerParams=new FrameLayout.LayoutParams(Math.min(dp(310),getResources().getDisplayMetrics().widthPixels-dp(48)),-1,Gravity.START); root.addView(drawer,drawerParams);
@@ -120,16 +117,10 @@ public final class MainActivity extends Activity {
         if(active==null) selected=-1;
         timeline.removeAllViews();
         cleanButton.setText(selected==-1?"✦  Clean All":"✦  Clean Up");
-        if(active==null && !lists.isEmpty()) {
-            title.setText("Dashboard"); addDashboard(lists);
-        } else if(active==null) {
-            selected=-1; title.setText("Dashboard");
+        if(active==null) {
+            title.setText("Dashboard");
             addDashboard(lists);
-            TextView mark=text("−",64,GREEN); timeline.addView(mark);
-            TextView intro=text("A little less noise.\nA little more done.",30,INK); intro.setTypeface(null,Typeface.BOLD); timeline.addView(intro);
-            TextView copy=text("Your lists, in your own words. Write freely, keep a history, and start fresh whenever you need.",16,MUTED); pad(copy,0,20); timeline.addView(copy);
-            timeline.addView(button("+  Create your first list",true,()->newList()));
-            TextView guide=text("-  something to do\n    -  a smaller step\nx  something finished\no  something canceled",15,INK); guide.setTypeface(Typeface.MONOSPACE); pad(guide,0,28); timeline.addView(guide);
+            if(lists.isEmpty()) timeline.addView(button("+  New list",true,this::newList));
         } else {
             title.setText("# "+active.name);
             List<NoteStore.Version> versions=store.versions(selected);
@@ -138,7 +129,7 @@ public final class MainActivity extends Activity {
             for(NoteStore.Version version:versions) addVersion(version);
         }
         store.putSetting("selected",""+selected); rebuildDrawer(lists); loading=false;
-        savedLabel.setText(selected==-1?"Read-only overview · actions apply to all lists":"Edits save automatically on this device");
+        savedLabel.setText(selected==-1?"Read-only overview · actions apply to active lists":"Edits save automatically on this device");
         if(bottom) scroll.post(()->scroll.fullScroll(selected==-1 || newestFirst()?View.FOCUS_UP:View.FOCUS_DOWN));
     }
     private void scrollToCurrent() {
@@ -147,39 +138,33 @@ public final class MainActivity extends Activity {
     private void addDashboard(List<NoteStore.Channel> lists) {
         Map<Long,NoteStore.Version> heads=new HashMap<>();
         for(NoteStore.Version v:store.currentNotes())heads.put(v.channel,v);
-        StringBuilder top=new StringBuilder();
-        for(NoteStore.Channel c:lists) {
-            NoteStore.Version head=heads.get(c.id); if(head==null)continue;
-            String items=TopItems.from(head.text);
-            if(!items.isEmpty()) { if(top.length()>0)top.append("\n\n"); top.append("# ").append(c.name).append('\n').append(items); }
+        StringBuilder top=new StringBuilder(), critical=new StringBuilder();
+        int limit=topLimit();
+        for(NoteStore.Channel list:lists) {
+            NoteStore.Version head=heads.get(list.id);
+            if(head==null) continue;
+            TopItems.Summary items=TopItems.summarize(head.text,limit);
+            appendList(critical,list.name,items.critical);
+            appendList(top,list.name,items.top);
         }
-        TextView heading=text("Top Items",24,INK); heading.setTypeface(null,Typeface.BOLD); timeline.addView(heading);
-        TextView hint=text("The first two pending tasks from each list, in text order.",12,MUTED); pad(hint,0,8); timeline.addView(hint);
-        String summary=top.toString();
-        timeline.addView(readOnlyBody(summary.isEmpty()?"No pending tasks.":summary,0xffe4eee6));
-        timeline.addView(button("Email Top Items",false,()->email("Top Items",summary)));
-        for(NoteStore.Channel c:lists) {
-            NoteStore.Version head=heads.get(c.id); if(head==null)continue;
-            LinearLayout card=column(); pad(card,0,12);
-            Button toggle=button((collapsed.contains(c.id)?"▸  ":"▾  ")+c.name,false,()->{});
-            toggle.setGravity(Gravity.START|Gravity.CENTER_VERTICAL); card.addView(toggle);
-            LinearLayout details=column(); details.addView(readOnlyBody(head.text.isEmpty()?"Empty note":head.text,Color.WHITE));
-            LinearLayout actions=new LinearLayout(this);
-            pad(actions,0,6);
-            actions.addView(button("Open list",false,()->openList(c.id)),new LinearLayout.LayoutParams(0,-2,1));
-            actions.addView(button("Email note",false,()->email(c.name,head.text)),new LinearLayout.LayoutParams(0,-2,1));
-            details.addView(actions); card.addView(details);
-            details.setVisibility(collapsed.contains(c.id)?View.GONE:View.VISIBLE);
-            toggle.setOnClickListener(v->{
-                if(busy)return;
-                if(!collapsed.remove(c.id))collapsed.add(c.id);
-                details.setVisibility(collapsed.contains(c.id)?View.GONE:View.VISIBLE);
-                toggle.setText((collapsed.contains(c.id)?"▸  ":"▾  ")+c.name);
-                toggle.setContentDescription(c.name+(collapsed.contains(c.id)?", collapsed":", expanded"));
-            });
-            toggle.setContentDescription(c.name+(collapsed.contains(c.id)?", collapsed":", expanded"));
-            timeline.addView(card);
-        }
+        addSummary("Critical Todos",critical.toString(),"No critical tasks.");
+        addSummary("Top Items",top.toString(),"No pending tasks.");
+    }
+    private int topLimit() {
+        return Integer.parseInt(store.setting("top_limit","2"));
+    }
+    private void appendList(StringBuilder summary,String name,String items) {
+        if(items.isEmpty()) return;
+        if(summary.length()>0) summary.append("\n\n");
+        summary.append("# ").append(name).append('\n').append(items);
+    }
+    private void addSummary(String name,String body,String emptyMessage) {
+        TextView heading=text(name,24,INK);
+        heading.setTypeface(null,Typeface.BOLD);
+        pad(heading,0,8);
+        timeline.addView(heading);
+        timeline.addView(readOnlyBody(body.isEmpty()?emptyMessage:body,0xffe4eee6));
+        timeline.addView(button("Email "+name,false,()->email(name,body)));
     }
     private TextView readOnlyBody(String value,int color) {
         TextView body=text(value,15,INK); body.setTypeface(Typeface.MONOSPACE); body.setTextIsSelectable(true);
@@ -249,21 +234,65 @@ public final class MainActivity extends Activity {
         LinearLayout top=new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL); pad(top,0,18);
         TextView caption=text("YOUR LISTS",11,0xffbdb6cd); caption.setLetterSpacing(.12f); top.addView(caption,new LinearLayout.LayoutParams(0,-2,1));
         Button close=button("‹",false,()->closeDrawer()); close.setContentDescription("Close lists"); top.addView(close,new LinearLayout.LayoutParams(dp(44),dp(44))); drawer.addView(top);
-        ScrollView channelScroll=new ScrollView(this); LinearLayout channelList=column(); channelScroll.addView(channelList);
+        ScrollView channelScroll=new ScrollView(this); channelScroll.setVerticalScrollBarEnabled(false); LinearLayout channelList=column(); channelScroll.addView(channelList);
         for(NoteStore.Channel c:lists) {
             TextView row=text("#   "+c.name,16,Color.WHITE); pad(row,12,15); row.setMaxLines(2); row.setEllipsize(TextUtils.TruncateAt.END); if(c.id==selected) row.setBackground(shape(0xff494354,0,10));
+            row.setTag(c.id);
+            row.setOnLongClickListener(v->!busy && v.startDragAndDrop(null,new View.DragShadowBuilder(v),v,0));
             row.setOnClickListener(v->{ if(busy)return; save(); selected=c.id; hideKeyboard(); closeDrawer(); refresh(true); }); channelList.addView(row);
         }
+        channelScroll.setOnDragListener((v,event)->{
+            if(!(event.getLocalState() instanceof TextView)) return false;
+            TextView dragged=(TextView)event.getLocalState();
+            if(dragged.getParent()!=channelList) return false;
+            float y=event.getY();
+            switch(event.getAction()) {
+                case DragEvent.ACTION_DRAG_STARTED:
+                    return true;
+                case DragEvent.ACTION_DRAG_LOCATION:
+                    if(y<dp(40)) channelScroll.scrollBy(0,-dp(12));
+                    if(y>channelScroll.getHeight()-dp(40)) channelScroll.scrollBy(0,dp(12));
+                    int target=dropIndex(channelList,channelScroll.getScrollY()+y);
+                    for(int i=0;i<channelList.getChildCount();i++)
+                        channelList.getChildAt(i).setAlpha(i==target?.55f:1f);
+                    return true;
+                case DragEvent.ACTION_DROP:
+                    store.moveChannel((Long)dragged.getTag(),dropIndex(channelList,channelScroll.getScrollY()+y));
+                    drawer.post(()->{save(); refresh(false);});
+                    return true;
+                case DragEvent.ACTION_DRAG_ENDED:
+                case DragEvent.ACTION_DRAG_EXITED:
+                    for(int i=0;i<channelList.getChildCount();i++) channelList.getChildAt(i).setAlpha(1f);
+                    return true;
+                default: return true;
+            }
+        });
         drawer.addView(channelScroll,new LinearLayout.LayoutParams(-1,0,1));
         drawer.addView(button("+  New list",true,()->newList()));
         TextView local=text("LOCAL FIRST. YOUR WORDS STAY YOURS.",9,0xffbdb6cd); pad(local,0,20); drawer.addView(local);
+    }
+    private int dropIndex(LinearLayout rows,float y) {
+        int last=rows.getChildCount()-1;
+        for(int i=0;i<last;i++) if(y<rows.getChildAt(i).getBottom()) return i;
+        return last;
     }
     private void toggleDrawer() { drawerOpen=!drawerOpen; drawer.setVisibility(drawerOpen?View.VISIBLE:View.GONE); scrim.setVisibility(drawerOpen?View.VISIBLE:View.GONE); if(drawerOpen)hideKeyboard(); }
     private void closeDrawer() { drawerOpen=false; drawer.setVisibility(View.GONE); scrim.setVisibility(View.GONE); }
     @Override public void onBackPressed() { if(busy)return; if(drawerOpen)closeDrawer(); else super.onBackPressed(); }
     private void showMenu() {
-        String[] entries={selected==-1?"New list":"Rename list","Automatic clean-up: "+(store.setting("auto","0").equals("1")?"on":"off"),"Export SQLite backup","Import SQLite backup","How it works","History order: newest at the "+(newestFirst()?"top":"bottom")};
-        new AlertDialog.Builder(this).setTitle("Your workspace").setItems(entries,(d,which)->{
+        List<String> entries=new ArrayList<>(Arrays.asList(selected==-1?"New list":"Rename list","Automatic clean-up: "+(store.setting("auto","0").equals("1")?"on":"off"),"Export SQLite backup","Import SQLite backup","How it works","History order: newest at the "+(newestFirst()?"top":"bottom"),"Top Items per list: "+topLimit(),"Restore archived list"));
+        if(selected!=-1) entries.add("Archive list");
+        new AlertDialog.Builder(this).setTitle("Your workspace").setItems(entries.toArray(new String[0]),(d,which)->{
+            if(which==6) new AlertDialog.Builder(this).setTitle("Top Items per list")
+                    .setSingleChoiceItems(new String[]{"1","2","3","4","5"},topLimit()-1,(dialog,index)->{
+                        save(); store.putSetting("top_limit",Integer.toString(index+1)); dialog.dismiss(); refresh(true);
+                    }).setNegativeButton("Cancel",null).show();
+            if(which==7) restoreList();
+            if(which==8) new AlertDialog.Builder(this).setTitle("Archive "+listName(selected)+"?")
+                    .setMessage("You can restore this list and its history from the workspace menu.")
+                    .setNegativeButton("Cancel",null).setPositiveButton("Archive",(dialog,w)->{
+                        save(); store.setArchived(selected,true); selected=-1; refresh(true);
+                    }).show();
             if(which==0)rename();
             if(which==1)autoSettings();
             if(which==5)new AlertDialog.Builder(this).setTitle("History order").setSingleChoiceItems(new String[]{"Newest at the top","Newest at the bottom"},newestFirst()?0:1,(dialog,choice)->{
@@ -271,8 +300,18 @@ public final class MainActivity extends Activity {
             }).setNegativeButton("Cancel",null).show();
             if(which==2) { save(); Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/octet-stream").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"todos-as-text-"+LocalDate.now()+".sqlite"); launchPicker(intent,20); }
             if(which==3) new AlertDialog.Builder(this).setTitle("Replace this workspace?").setMessage("Import replaces all lists and history on this device. Export a backup first if you want to keep them. The incoming file is validated before anything changes.").setNegativeButton("Cancel",null).setPositiveButton("Choose backup",(a,b)->{save(); launchPicker(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),21);}).show();
-            if(which==4)new AlertDialog.Builder(this).setTitle("Just text. With a past.").setMessage("- task to do\n    - indented subtask\nx finished task\no canceled task\n\nMarkers must be followed by a space or end of line. Clean Up removes x/o lines and their indented children. Other text and blank lines stay as written.\n\nEdits save automatically. Clean Up and Snapshot freeze the current note and create a new editable copy. History is read-only.\n\nAutomatic clean-up runs once per local calendar day when the app is opened or brought to the foreground, across every list. Enabling it starts a sweep now.\n\nBackups contain all list names, current notes, and history. The automatic clean-up preference stays on this device.").setPositiveButton("Got it",null).show();
+            if(which==4)new AlertDialog.Builder(this).setTitle("Just text. With a past.").setMessage("- task to do\n    - indented subtask\nx finished task\no canceled task\n\nUse -[p0] task or - [critical] task to flag a Critical Todo. [p1] also counts. Hold and drag a list in the drawer to reorder it.\n\nMarkers must be followed by a space or end of line. Clean Up removes x/o lines and their indented children. Other text and blank lines stay as written.\n\nEdits save automatically. Clean Up and Snapshot freeze the current note and create a new editable copy. History is read-only.\n\nAutomatic clean-up runs once per local calendar day when the app is opened or brought to the foreground, across every active list. Enabling it starts a sweep now.\n\nBackups contain all list names, current notes, and history. The automatic clean-up preference stays on this device.").setPositiveButton("Got it",null).show();
         }).show();
+    }
+    private void restoreList() {
+        List<NoteStore.Channel> archived=store.channels(true);
+        if(archived.isEmpty()) {toast("No archived lists"); return;}
+        String[] names=new String[archived.size()];
+        for(int i=0;i<names.length;i++) names[i]=archived.get(i).name;
+        new AlertDialog.Builder(this).setTitle("Restore archived list").setItems(names,(dialog,i)->{
+            long id=archived.get(i).id;
+            store.setArchived(id,false); openList(id);
+        }).setNegativeButton("Cancel",null).show();
     }
     private void launchPicker(Intent intent,int request) { try { startActivityForResult(intent,request); } catch(ActivityNotFoundException e) { toast("No file picker is available on this device."); } }
     private void rename() {
@@ -282,7 +321,7 @@ public final class MainActivity extends Activity {
     }
     private void autoSettings() {
         boolean enabled=store.setting("auto","0").equals("1");
-        new AlertDialog.Builder(this).setTitle("Automatic clean-up").setMessage("Once each day, the first time you open or return to the app, every list gets a fresh note. Past notes remain in history. Turning this on runs today’s sweep now.").setNegativeButton("Cancel",null).setPositiveButton(enabled?"Turn off":"Turn on",(d,w)->{
+        new AlertDialog.Builder(this).setTitle("Automatic clean-up").setMessage("Once each day, the first time you open or return to the app, every active list gets a fresh note. Past notes remain in history. Turning this on runs today’s sweep now.").setNegativeButton("Cancel",null).setPositiveButton(enabled?"Turn off":"Turn on",(d,w)->{
             save(); store.putSetting("auto",enabled?"0":"1"); int count=store.dailySweep(); refresh(count>0); toast(enabled?"Automatic clean-up off":"Automatic clean-up on");
         }).show();
     }
