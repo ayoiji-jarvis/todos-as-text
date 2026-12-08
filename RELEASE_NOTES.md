@@ -1,3 +1,7 @@
+# Todos as Text v1.3.1
+
+- The current note’s **p0**, **✔**, and **✖** actions now share a compact toolbar. The strip is 36 dp tall, with a 48 × 48 dp tap target for each action.
+
 # Todos as Text v1.3.0
 
 - The current note has three editing shortcuts. **p0** inserts `[p0]` at the cursor. **✔** marks the cursor's pending task done, and **✖** cancels it. Both preserve indentation and directives.

@@ -1,10 +1,14 @@
 # Verification
 
+## Version 1.3.1 — December 8, 2026
+
+On the Android 10 emulator, the toolbar measured 146 dp across, with three 48 × 48 dp tap targets and two 1 dp dividers. Tapping each action in the editor inserted `[p0]`, marked a pending task done, or canceled it as expected. All 19 unit tests passed. Android lint reported zero errors and six warnings. The APK passed signature verification.
+
+[Compact current note toolbar](screenshots/current-note-toolbar.png)
+
 ## Version 1.3.0 — December 8, 2026
 
 All 19 unit tests passed, including cursor positions at line boundaries, invalid task lines, and clean-up of closed tasks with adjacent directives. Android lint reported zero errors and six localization warnings. On the Android 10 emulator, tapping p0 after the dash inserted the directive before the task text. The check changed the tagged task to done, the cross canceled an indented task, and both left a prose line untouched.
-
-[Current note toolbar](screenshots/current-note-toolbar.png)
 
 ## Version 1.2.0 — November 28, 2026
 

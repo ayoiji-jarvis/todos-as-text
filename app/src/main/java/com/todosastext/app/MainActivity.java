@@ -2,9 +2,12 @@ package com.todosastext.app;
 
 import android.app.*;
 import android.content.*;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.*;
 import android.text.*;
 import android.view.*;
@@ -194,7 +197,10 @@ public final class MainActivity extends Activity {
             editor.setTypeface(Typeface.MONOSPACE);
             editor.setBackground(shape(Color.WHITE,0xffd8dfd5,14)); pad(editor,16,16);
             editor.setContentDescription("Current note, free text editor"); editor.setSaveEnabled(false);
-            block.addView(noteToolbar(editor));
+            LinearLayout.LayoutParams toolbarParams = new LinearLayout.LayoutParams(-2, -2);
+            toolbarParams.topMargin = dp(4);
+            block.addView(noteToolbar(editor), toolbarParams);
+            bodyParams.topMargin = 0;
             editor.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s,int st,int count,int after) {}
                 public void onTextChanged(CharSequence s,int start,int before,int count) { if(!loading) { savedLabel.setText("Saving…"); handler.removeCallbacks(autosave); handler.postDelayed(autosave,300); } }
@@ -211,33 +217,43 @@ public final class MainActivity extends Activity {
     private LinearLayout noteToolbar(EditText note) {
         LinearLayout tools = new LinearLayout(this);
         tools.setBaselineAligned(false);
-        tools.setPadding(0, dp(8), 0, 0);
-        Button priority = button("p0", false, () -> {
+        // The visible strip is slimmer than its three full-height tap targets.
+        tools.setBackground(new InsetDrawable(shape(0xffe8ede7, 0xffd5dcd4, 10), 0, dp(6), 0, dp(6)));
+        tools.setPadding(0, 0, 0, 0);
+        GradientDrawable divider = shape(0xffcbd4cb, 0, 0);
+        divider.setSize(dp(1), dp(16));
+        tools.setDividerDrawable(divider);
+        tools.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+        tools.setDividerPadding(dp(16));
+
+        tools.addView(toolbarAction("p0", "Insert p0 marker at cursor", INK, 14, () -> {
             int cursor = note.getSelectionEnd();
             if (cursor < 0) return;
             note.requestFocus();
             note.getText().insert(cursor, "[p0]");
             note.setSelection(cursor + 4);
-        });
-        priority.setContentDescription("Insert p0 marker at cursor");
-        tools.addView(priority);
-
-        Button done = button("✔", false, () -> markTask(note, 'x'));
-        done.setContentDescription("Mark task done");
-        done.setTextColor(GREEN);
-        done.setTextSize(22);
-        Button cancel = button("✖", false, () -> markTask(note, 'o'));
-        cancel.setContentDescription("Mark task canceled");
-        cancel.setTextColor(0xffb3261e);
-        cancel.setTextSize(26);
-        tools.addView(done);
-        tools.addView(cancel);
-        for (int i = 0; i < tools.getChildCount(); i++) {
-            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(56), dp(48));
-            if (i > 0) size.setMarginStart(dp(12));
-            tools.getChildAt(i).setLayoutParams(size);
-        }
+        }));
+        tools.addView(toolbarAction("✔", "Mark task done", GREEN, 19, () -> markTask(note, 'x')));
+        tools.addView(toolbarAction("✖", "Mark task canceled", 0xffb3261e, 21, () -> markTask(note, 'o')));
         return tools;
+    }
+
+    private Button toolbarAction(String label, String description, int color, int size, Runnable action) {
+        Button button = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextColor(color);
+        button.setTextSize(size);
+        button.setContentDescription(description);
+        button.setGravity(Gravity.CENTER);
+        button.setStateListAnimator(null);
+        button.setBackgroundTintList(null);
+        InsetDrawable mask = new InsetDrawable(shape(Color.WHITE, 0, 8), dp(2), dp(7), dp(2), dp(7));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x26246550), null, mask));
+        button.setPadding(0, 0, 0, 0);
+        button.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+        button.setOnClickListener(v -> { if (!busy) action.run(); });
+        return button;
     }
 
     private void markTask(EditText note, char marker) {
