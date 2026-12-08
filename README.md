@@ -18,6 +18,7 @@ The built debug APK is provided at `dist/Todos-as-Text-debug.apk`. Copy it to yo
 
 - Open the left drawer and tap **New list**. Give it a name, or leave the name blank for `YYYY-MM-DD Untitled`.
 - Write any text in the **Current note**. Edits save automatically after a short pause, when changing lists, and when leaving the app. Editing never adds a version.
+- Place the cursor in the current note and tap **p0** to insert `[p0]` there. To flag a task for Critical Todos, place the cursor immediately after its dash or after the space following its dash. The green **✔** changes the current pending task's dash to `x`. The red **✖** changes it to `o`. Both actions leave other lines alone.
 - Use `- task`, indented `    - subtask`, `x finished`, and `o canceled`. Change the leading marker to mark an item; the app keeps the text freely editable.
 - Tap **Clean Up** to freeze the current text in history and create an editable copy without completed or canceled items.
 - Tap **Snapshot** to freeze the current text and continue in an identical editable copy.
@@ -27,7 +28,7 @@ The built debug APK is provided at `dist/Todos-as-Text-debug.apk`. Copy it to yo
 
 ## Clean-up rules
 
-Only a lowercase `x` or `o` at the start of a line, after any indentation and followed by whitespace or end of line, marks a closed task. For example, `xylophone`, `ordinary text`, and `- x literal` remain untouched. Capital `X` and `O` are ordinary text.
+A lowercase `x` or `o` after any indentation marks a closed task when followed by whitespace, the end of the line, or an opening directive bracket. For example, changing `-[p0] Call Sam` to `x[p0] Call Sam` marks it done.
 
 A closed parent removes its entire indented subtree, including unfinished children. A closed child does not remove its parent or siblings. Tabs use four-column tab stops. Blank lines and all other retained text stay as written; clean-up does not normalize or trim your note. Blank lines do not interrupt a parent's subtree. Explicit clean-up and daily clean-up create a new version even when there is nothing to remove.
 
@@ -53,7 +54,7 @@ The normal build output is `app/build/outputs/apk/debug/app-debug.apk`. On Unix-
 
 See [VERIFICATION.md](VERIFICATION.md) for the checks completed on this build and emulator screenshots.
 
-Sixteen local unit tests cover clean-up semantics, indentation, prose, empty lines, idempotence, and Top Items selection. Twenty-seven device integration checks exercise SQLite history protection, version creation, default naming, daily sweeps, export/import round trips, rejected imports, current-head queries, bulk clean-up/snapshot behavior, whole-workspace rollback, and history-order persistence against real Android SQLite.
+Nineteen local unit tests cover toolbar cursor targeting, clean-up semantics, indentation, prose, empty lines, idempotence, and Top Items selection. Twenty-seven device integration checks exercise SQLite history protection, version creation, default naming, daily sweeps, export/import round trips, rejected imports, current-head queries, bulk clean-up/snapshot behavior, whole-workspace rollback, and history-order persistence against real Android SQLite.
 
 Run the device checks only with an emulator or test device attached:
 

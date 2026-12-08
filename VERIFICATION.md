@@ -1,5 +1,11 @@
 # Verification
 
+## Version 1.3.0 — December 8, 2026
+
+All 19 unit tests passed, including cursor positions at line boundaries, invalid task lines, and clean-up of closed tasks with adjacent directives. Android lint reported zero errors and six localization warnings. On the Android 10 emulator, tapping p0 after the dash inserted the directive before the task text. The check changed the tagged task to done, the cross canceled an indented task, and both left a prose line untouched.
+
+[Current note toolbar](screenshots/current-note-toolbar.png)
+
 ## Version 1.2.0 — November 28, 2026
 
 The debug build and signature verification passed. All 16 unit tests and 27 Android SQLite integration checks passed. Lint reported zero errors and six warnings. The emulator upgraded an existing workspace and retained its lists. A long-press drag swapped two drawer rows. Archiving and restoring a flagged list through the menu removed and restored its critical summary. Setting Top Items to one reduced the summary and persisted through a cold restart. SQLite checks covered archive exclusion from bulk operations and archive/order/history preservation across a backup round trip.

@@ -1,3 +1,7 @@
+# Todos as Text v1.3.0
+
+- The current note has three editing shortcuts. **p0** inserts `[p0]` at the cursor. **✔** marks the cursor's pending task done, and **✖** cancels it. Both preserve indentation and directives.
+
 # Todos as Text v1.2.0
 
 - Flag a task with `-[p0]`, `-[critical]`, or `-[p1]` to include it in Critical Todos. Tags can share a bracket or appear in consecutive brackets immediately after the dash.

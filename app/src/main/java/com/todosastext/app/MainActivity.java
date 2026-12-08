@@ -194,6 +194,7 @@ public final class MainActivity extends Activity {
             editor.setTypeface(Typeface.MONOSPACE);
             editor.setBackground(shape(Color.WHITE,0xffd8dfd5,14)); pad(editor,16,16);
             editor.setContentDescription("Current note, free text editor"); editor.setSaveEnabled(false);
+            block.addView(noteToolbar(editor));
             editor.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s,int st,int count,int after) {}
                 public void onTextChanged(CharSequence s,int start,int before,int count) { if(!loading) { savedLabel.setText("Saving…"); handler.removeCallbacks(autosave); handler.postDelayed(autosave,300); } }
@@ -206,6 +207,47 @@ public final class MainActivity extends Activity {
             save(); email(listName(version.channel),version.current && editor!=null?editor.getText().toString():version.text);
         }));
         timeline.addView(block);
+    }
+    private LinearLayout noteToolbar(EditText note) {
+        LinearLayout tools = new LinearLayout(this);
+        tools.setBaselineAligned(false);
+        tools.setPadding(0, dp(8), 0, 0);
+        Button priority = button("p0", false, () -> {
+            int cursor = note.getSelectionEnd();
+            if (cursor < 0) return;
+            note.requestFocus();
+            note.getText().insert(cursor, "[p0]");
+            note.setSelection(cursor + 4);
+        });
+        priority.setContentDescription("Insert p0 marker at cursor");
+        tools.addView(priority);
+
+        Button done = button("✔", false, () -> markTask(note, 'x'));
+        done.setContentDescription("Mark task done");
+        done.setTextColor(GREEN);
+        done.setTextSize(22);
+        Button cancel = button("✖", false, () -> markTask(note, 'o'));
+        cancel.setContentDescription("Mark task canceled");
+        cancel.setTextColor(0xffb3261e);
+        cancel.setTextSize(26);
+        tools.addView(done);
+        tools.addView(cancel);
+        for (int i = 0; i < tools.getChildCount(); i++) {
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(56), dp(48));
+            if (i > 0) size.setMarginStart(dp(12));
+            tools.getChildAt(i).setLayoutParams(size);
+        }
+        return tools;
+    }
+
+    private void markTask(EditText note, char marker) {
+        Editable text = note.getText();
+        int cursor = note.getSelectionEnd();
+        int dash = TaskLine.pendingDash(text, cursor);
+        if (dash < 0) return;
+        note.requestFocus();
+        text.replace(dash, dash + 1, String.valueOf(marker));
+        note.setSelection(cursor);
     }
     private void save() {
         handler.removeCallbacks(autosave);

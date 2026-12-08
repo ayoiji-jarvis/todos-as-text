@@ -1,1 +1,1 @@
-2af0dbdbe7a75b764b04bdfeecba227217196626204d4a544e0c6e0dc241cca5  Todos-as-Text-debug.apk
+950c513c9f72a00dc062a0a51167f27f0c0fc254b1dba1f2919fbbc4c19e57a6  Todos-as-Text-debug.apk

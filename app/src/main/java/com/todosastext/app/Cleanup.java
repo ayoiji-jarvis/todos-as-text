@@ -34,7 +34,7 @@ public final class Cleanup {
         if (line.isEmpty()) return false;
         char marker = line.charAt(0);
         return (marker == 'x' || marker == 'o') &&
-                (line.length() == 1 || Character.isWhitespace(line.charAt(1)));
+                TaskLine.hasMarkerBoundary(line, 1);
     }
 
     private static int indentation(String line) {

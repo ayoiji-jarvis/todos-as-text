@@ -20,8 +20,7 @@ public final class TopItems {
         int remaining=Math.max(1,Math.min(5,limit));
         for(String line:Cleanup.clean(note).split("\n")) {
             String task=line.trim();
-            if(!task.startsWith("-")) continue;
-            if(task.length()>1 && !Character.isWhitespace(task.charAt(1)) && task.charAt(1)!='[') continue;
+            if(!task.startsWith("-") || !TaskLine.hasMarkerBoundary(task,1)) continue;
             if(remaining>0) {
                 appendLine(top,line);
                 remaining--;
