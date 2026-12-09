@@ -1,3 +1,7 @@
+# Todos as Text v1.4.1
+
+- Clean Up preserves headings, notes, and blank lines even when they are indented beneath a finished or canceled task. Top Items and Critical Todos skip those lines and continue to exclude subtasks of closed parents.
+
 # Todos as Text v1.4.0
 
 - Check **Hide history** in Settings (⋮) to show just the current note in each list. A message in place of the snapshots explains how to show them again. The setting starts off and persists on this device.

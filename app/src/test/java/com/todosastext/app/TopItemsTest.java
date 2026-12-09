@@ -4,6 +4,13 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 
 public class TopItemsTest {
+    @Test public void ignoresHeadingsBlankLinesAndNotesBetweenTasks() {
+        String note = "x closed\n# Heading\n\n  -[p0] closed child\n- first\n  \n"
+                + "Notes about -[p0] planning\n  # [critical] section\no canceled\n- [p0] second";
+        TopItems.Summary summary = TopItems.summarize(note, 2);
+        assertEquals("- first\n- [p0] second", summary.top);
+        assertEquals("- [p0] second", summary.critical);
+    }
     @Test public void findsAllFlaggedActiveTasksEvenBeyondLimit() {
         String note="- ordinary\nx done\n  -[p0] hidden\n-[p0] one\n  - [home, critical] two\n- [later][p1] three\n- later [critical] prose\n- [p10] four";
         TopItems.Summary result=TopItems.summarize(note,1);

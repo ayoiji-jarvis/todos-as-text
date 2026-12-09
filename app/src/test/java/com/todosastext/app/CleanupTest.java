@@ -4,6 +4,13 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class CleanupTest {
+    @Test public void onlyTaskLinesAffectClosedSubtrees() {
+        for (String marker : new String[]{"x", "o"}) {
+            String notes = "  # Heading\n\n\tIndented note\n  \nGeneral notes\n  -word";
+            String input = marker + " parent\n" + notes + "\n  - child\n- next\n";
+            assertEquals(notes + "\n- next\n", Cleanup.clean(input));
+        }
+    }
     @Test public void removesClosedTasksAndTheirDescendants() {
         assertEquals("- keep\n  - pending\n- next",Cleanup.clean("- keep\n  x done\n    - nested\n  - pending\no cancel\n  - child\n- next"));
     }
