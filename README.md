@@ -22,7 +22,7 @@ The built debug APK is provided at `dist/Todos-as-Text-debug.apk`. Copy it to yo
 - Use `- task`, indented `    - subtask`, `x finished`, and `o canceled`. Change the leading marker to mark an item; the app keeps the text freely editable.
 - Tap **Clean Up** to freeze the current text in history and create an editable copy without completed or canceled items.
 - Tap **Snapshot** to freeze the current text and continue in an identical editable copy.
-- Scroll through earlier, immutable snapshots. Each shows the local date and time it was captured.
+- Scroll through earlier, immutable snapshots. Each shows the local date and time it was captured. To see only the current note in every list, open **Settings** (⋮) and check **Hide history**. Snapshots continue to be saved. Uncheck it to see them again in your chosen history order.
 - In the top-right menu, enable **Automatic clean-up** for one sweep across every active list per local calendar day, on first open/foreground. Enabling runs today's sweep immediately if it has not already run. This uses foreground app entry, not a background alarm.
 - Use **Export SQLite backup** and **Import SQLite backup** in the menu to move your workspace to another device through Android's file picker.
 

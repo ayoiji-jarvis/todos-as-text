@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings">Settings</string>
+    <string name="hide_history">Hide history</string>
+    <string name="history_hidden_message">History is hidden. To show history uncheck \'Hide history\' in Settings.</string>
+</resources>

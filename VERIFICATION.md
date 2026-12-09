@@ -1,5 +1,13 @@
 # Verification
 
+## Version 1.4.0 — December 8, 2026
+
+On the Android 10 emulator, Hide history started unchecked. Enabling it on the dashboard showed the requested notice and one editable current note in each of two lists. Snapshot copied the note and Clean Up created a fresh version while history was hidden. The checkbox stayed checked after restarting the app. Changing history order moved the notice to the other side of the current note. Unchecking Hide history restored the snapshots.
+
+All 19 unit tests and 27 Android SQLite integration checks passed. Android lint reported zero errors and six existing warnings. The APK passed signature verification.
+
+[List with history hidden](screenshots/hidden-history.png)
+
 ## Version 1.3.1 — December 8, 2026
 
 On the Android 10 emulator, the toolbar measured 146 dp across, with three 48 × 48 dp tap targets and two 1 dp dividers. Tapping each action in the editor inserted `[p0]`, marked a pending task done, or canceled it as expected. All 19 unit tests passed. Android lint reported zero errors and six warnings. The APK passed signature verification.

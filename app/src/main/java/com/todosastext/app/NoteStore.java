@@ -105,6 +105,14 @@ public final class NoteStore extends SQLiteOpenHelper {
     public synchronized List<Version> versions(long channel) {
         return readVersions(getReadableDatabase()," WHERE channel_id=? ORDER BY id",new String[]{""+channel});
     }
+    public synchronized Version currentVersion(long channel) {
+        return currentVersion(getReadableDatabase(), channel);
+    }
+    private static Version currentVersion(SQLiteDatabase db, long channel) {
+        List<Version> rows = readVersions(db, " WHERE channel_id=? AND current=1", new String[]{Long.toString(channel)});
+        if (rows.size() != 1) throw new IllegalStateException("List has no current note");
+        return rows.get(0);
+    }
     public synchronized List<Version> currentNotes() {
         return readVersions(getReadableDatabase()," WHERE current=1 AND channel_id IN (SELECT id FROM channels WHERE archived=0) ORDER BY channel_id",null);
     }
@@ -133,9 +141,7 @@ public final class NoteStore extends SQLiteOpenHelper {
         } finally { db.endTransaction(); }
     }
     private static void advance(SQLiteDatabase db,long channel,String reason,boolean clean,long now) {
-        List<Version> rows=readVersions(db," WHERE channel_id=? AND current=1",new String[]{""+channel});
-        if(rows.size()!=1) throw new IllegalStateException("List has no current note");
-        Version old=rows.get(0);
+        Version old=currentVersion(db,channel);
         ContentValues frozen=new ContentValues(); frozen.put("current",0); frozen.put("captured_at",now); frozen.put("reason",reason);
         db.update("versions",frozen,"id=?",new String[]{""+old.id});
         insertHead(db,channel,clean?Cleanup.clean(old.text):old.text,now);

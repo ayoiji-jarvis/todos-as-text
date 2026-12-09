@@ -1,3 +1,8 @@
+# Todos as Text v1.4.0
+
+- Check **Hide history** in Settings (⋮) to show just the current note in each list. A message in place of the snapshots explains how to show them again. The setting starts off and persists on this device.
+- Snapshot and Clean Up continue to save versions while history is hidden. Uncheck **Hide history** to see the full timeline again in your chosen order.
+
 # Todos as Text v1.3.1
 
 - The current note’s **p0**, **✔**, and **✖** actions now share a compact toolbar. The strip is 36 dp tall, with a 48 × 48 dp tap target for each action.

@@ -53,6 +53,7 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(state);
     }
     private boolean newestFirst() { return store.setting("newest_first","0").equals("1"); }
+    private boolean historyHidden() { return store.setting("hide_history", "0").equals("1"); }
     @Override protected void onDestroy() {
         handler.removeCallbacks(autosave); io.shutdown();
         // The transfer owns the store until it finishes, including across a rotation.
@@ -126,14 +127,25 @@ public final class MainActivity extends Activity {
             if(lists.isEmpty()) timeline.addView(button("+  New list",true,this::newList));
         } else {
             title.setText("# "+active.name);
-            List<NoteStore.Version> versions=store.versions(selected);
-            if(newestFirst()) Collections.reverse(versions);
-            TextView intro=text(versions.size()==1?"THE BEGINNING OF THIS LIST":"YOUR LIST, THROUGH TIME",10,MUTED); intro.setLetterSpacing(.1f); timeline.addView(intro);
-            for(NoteStore.Version version:versions) addVersion(version);
+            addListTimeline();
         }
         store.putSetting("selected",""+selected); rebuildDrawer(lists); loading=false;
         savedLabel.setText(selected==-1?"Read-only overview · actions apply to active lists":"Edits save automatically on this device");
         if(bottom) scroll.post(()->scroll.fullScroll(selected==-1 || newestFirst()?View.FOCUS_UP:View.FOCUS_DOWN));
+    }
+    private void addListTimeline() {
+        if (historyHidden()) {
+            addVersion(store.currentVersion(selected));
+            TextView notice = text(getString(R.string.history_hidden_message), 14, INK);
+            timeline.addView(notice, newestFirst() ? 1 : 0);
+            return;
+        }
+        List<NoteStore.Version> versions = store.versions(selected);
+        if (newestFirst()) Collections.reverse(versions);
+        TextView intro = text(versions.size() == 1 ? "THE BEGINNING OF THIS LIST" : "YOUR LIST, THROUGH TIME", 10, MUTED);
+        intro.setLetterSpacing(.1f);
+        timeline.addView(intro);
+        for (NoteStore.Version version : versions) addVersion(version);
     }
     private void scrollToCurrent() {
         if(editor!=null) scroll.fullScroll(newestFirst()?View.FOCUS_UP:View.FOCUS_DOWN);
@@ -340,7 +352,14 @@ public final class MainActivity extends Activity {
     private void showMenu() {
         List<String> entries=new ArrayList<>(Arrays.asList(selected==-1?"New list":"Rename list","Automatic clean-up: "+(store.setting("auto","0").equals("1")?"on":"off"),"Export SQLite backup","Import SQLite backup","How it works","History order: newest at the "+(newestFirst()?"top":"bottom"),"Top Items per list: "+topLimit(),"Restore archived list"));
         if(selected!=-1) entries.add("Archive list");
-        new AlertDialog.Builder(this).setTitle("Your workspace").setItems(entries.toArray(new String[0]),(d,which)->{
+        CheckBox hideHistory = new CheckBox(this);
+        hideHistory.setText(R.string.hide_history);
+        hideHistory.setMinHeight(dp(48));
+        hideHistory.setChecked(historyHidden());
+        LinearLayout preferences = column();
+        pad(preferences, 20, 4);
+        preferences.addView(hideHistory);
+        AlertDialog settings = new AlertDialog.Builder(this).setTitle(R.string.settings).setView(preferences).setItems(entries.toArray(new String[0]),(d,which)->{
             if(which==6) new AlertDialog.Builder(this).setTitle("Top Items per list")
                     .setSingleChoiceItems(new String[]{"1","2","3","4","5"},topLimit()-1,(dialog,index)->{
                         save(); store.putSetting("top_limit",Integer.toString(index+1)); dialog.dismiss(); refresh(true);
@@ -360,6 +379,12 @@ public final class MainActivity extends Activity {
             if(which==3) new AlertDialog.Builder(this).setTitle("Replace this workspace?").setMessage("Import replaces all lists and history on this device. Export a backup first if you want to keep them. The incoming file is validated before anything changes.").setNegativeButton("Cancel",null).setPositiveButton("Choose backup",(a,b)->{save(); launchPicker(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),21);}).show();
             if(which==4)new AlertDialog.Builder(this).setTitle("Just text. With a past.").setMessage("- task to do\n    - indented subtask\nx finished task\no canceled task\n\nUse -[p0] task or - [critical] task to flag a Critical Todo. [p1] also counts. Hold and drag a list in the drawer to reorder it.\n\nMarkers must be followed by a space or end of line. Clean Up removes x/o lines and their indented children. Other text and blank lines stay as written.\n\nEdits save automatically. Clean Up and Snapshot freeze the current note and create a new editable copy. History is read-only.\n\nAutomatic clean-up runs once per local calendar day when the app is opened or brought to the foreground, across every active list. Enabling it starts a sweep now.\n\nBackups contain all list names, current notes, and history. The automatic clean-up preference stays on this device.").setPositiveButton("Got it",null).show();
         }).show();
+        hideHistory.setOnCheckedChangeListener((button, checked) -> {
+            save();
+            store.putSetting("hide_history", checked ? "1" : "0");
+            settings.dismiss();
+            refresh(true);
+        });
     }
     private void restoreList() {
         List<NoteStore.Channel> archived=store.channels(true);
