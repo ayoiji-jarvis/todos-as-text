@@ -4,11 +4,11 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class CleanupTest {
-    @Test public void onlyTaskLinesAffectClosedSubtrees() {
+    @Test public void removesIndentedNotesUntilTheNextPeerLine() {
         for (String marker : new String[]{"x", "o"}) {
             String notes = "  # Heading\n\n\tIndented note\n  \nGeneral notes\n  -word";
             String input = marker + " parent\n" + notes + "\n  - child\n- next\n";
-            assertEquals(notes + "\n- next\n", Cleanup.clean(input));
+            assertEquals("\n  \nGeneral notes\n  -word\n  - child\n- next\n", Cleanup.clean(input));
         }
     }
     @Test public void removesClosedTasksAndTheirDescendants() {

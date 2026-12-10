@@ -13,13 +13,12 @@ public final class Cleanup {
             int start = 0;
             while (start < line.length() && Character.isWhitespace(line.charAt(start))) start++;
             String content = line.substring(start);
-            boolean closed = isClosed(content);
-            // Only task lines participate in the indentation hierarchy.
-            if (closed || TaskLine.isPendingAt(content, 0)) {
-                int indent = indentation(line);
+            int indent = indentation(line);
+            // Blank lines survive, without ending the removed parent's subtree.
+            if (!content.isEmpty()) {
                 if (removedIndent >= 0 && indent > removedIndent) continue;
                 removedIndent = -1;
-                if (closed) {
+                if (isClosed(content)) {
                     removedIndent = indent;
                     continue;
                 }

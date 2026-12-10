@@ -1,3 +1,7 @@
+# Todos as Text v1.4.2
+
+- Restored the cleanup behavior from v1.4.0. A finished or canceled task takes its indented notes, headings, and subtasks with it during Clean Up. Blank lines are preserved.
+
 # Todos as Text v1.4.1
 
 - Clean Up preserves headings, notes, and blank lines even when they are indented beneath a finished or canceled task. Top Items and Critical Todos skip those lines and continue to exclude subtasks of closed parents.

@@ -30,7 +30,7 @@ The built debug APK is provided at `dist/Todos-as-Text-debug.apk`. Copy it to yo
 
 A lowercase `x` or `o` after any indentation marks a closed task when followed by whitespace, the end of the line, or an opening directive bracket. For example, changing `-[p0] Call Sam` to `x[p0] Call Sam` marks it done.
 
-A closed parent removes its indented tasks, including unfinished children. A closed child does not remove its parent or siblings. Tabs use four-column tab stops. Headings such as `# Groceries`, prose, and blank lines stay exactly as written at any indentation. They do not count toward Top Items or Critical Todos. Only another task at the same or lesser indentation ends a closed parent's subtree. Explicit clean-up and daily clean-up create a new version even when there is nothing to remove.
+Clean Up removes a finished or canceled task and the nonblank lines indented beneath it, including notes, headings, and subtasks. The next nonblank line at the same or lesser indentation ends that group. Blank lines are preserved throughout. Tabs use four-column tab stops. Top Items and Critical Todos skip headings, prose, and blank lines. Explicit clean-up and daily clean-up create a new version even when there is nothing to remove.
 
 ## Data and backup behavior
 
