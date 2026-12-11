@@ -1,5 +1,11 @@
 # Verification
 
+## Version 1.5.0 — December 11, 2026
+
+After upgrading on the Android 10 emulator, Critical Todos and Top Items started expanded and All lists started collapsed. Each summary hid its note and email action when collapsed. All lists displayed the full read-only current notes in drawer order, and tapping a list name opened its editor. All three choices persisted after a cold restart. All 21 unit tests passed. Android lint reported zero errors and six existing warnings. The APK passed signature verification.
+
+[Default dashboard](screenshots/dashboard.png) · [All lists expanded](screenshots/dashboard-all-lists.png)
+
 ## Version 1.4.0 — December 8, 2026
 
 On the Android 10 emulator, Hide history started unchecked. Enabling it on the dashboard showed the requested notice and one editable current note in each of two lists. Snapshot copied the note and Clean Up created a fresh version while history was hidden. The checkbox stayed checked after restarting the app. Changing history order moved the notice to the other side of the current note. Unchecking Hide history restored the snapshots.

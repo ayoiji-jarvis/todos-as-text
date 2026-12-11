@@ -8,6 +8,8 @@ The built debug APK is provided at `dist/Todos-as-Text-debug.apk`. Copy it to yo
 
 ## Use
 
+- Tap a dashboard section heading to expand or collapse it. **Critical Todos** and **Top Items** start expanded. **All lists** starts collapsed and shows the full current note for each active list in drawer order. Tap a list name to edit it. The dashboard remembers which sections you leave open on this device.
+
 - **Critical Todos** appears first on the dashboard and includes every pending task marked `-[p0]`, `-[critical]`, or `-[p1]`. A space after the dash is optional. You can combine directives as in `- [work, critical] Call the vendor` or `-[work][p0] Call the vendor`. Directives must precede the task text. Completed and canceled subtrees are excluded from both summaries.
 - **Top Items** shows the first pending tasks from each active list, including subtasks. Choose **Top Items per list** in the workspace menu for a limit of 1–5 (default 2). Both summaries follow the drawer order.
 - Open a list in the left drawer to read or edit it. Hold a list name, drag it onto the desired row, and release to change its position.

@@ -18,6 +18,7 @@ import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 public final class MainActivity extends Activity {
     private static final int INK=0xff252b29, MUTED=0xff727970, PAPER=0xfff7f6f2, GREEN=0xff246550, PURPLE=0xff282534;
@@ -162,8 +163,18 @@ public final class MainActivity extends Activity {
             appendList(critical,list.name,items.critical);
             appendList(top,list.name,items.top);
         }
-        addSummary("Critical Todos",critical.toString(),"No critical tasks.");
-        addSummary("Top Items",top.toString(),"No pending tasks.");
+        addSummary("Critical Todos", "dashboard_critical_open", critical.toString(), "No critical tasks.");
+        addSummary("Top Items", "dashboard_top_open", top.toString(), "No pending tasks.");
+        dashboardSection("All lists", "dashboard_lists_open", false, content -> {
+            if (lists.isEmpty()) content.addView(text("No active lists.", 15, MUTED));
+            for (NoteStore.Channel list : lists) {
+                Button open = button(list.name, false, () -> openList(list.id));
+                open.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+                content.addView(open);
+                String note = heads.get(list.id).text;
+                content.addView(readOnlyBody(note.isEmpty() ? "Empty note" : note, Color.WHITE));
+            }
+        });
     }
     private int topLimit() {
         return Integer.parseInt(store.setting("top_limit","2"));
@@ -173,13 +184,41 @@ public final class MainActivity extends Activity {
         if(summary.length()>0) summary.append("\n\n");
         summary.append("# ").append(name).append('\n').append(items);
     }
-    private void addSummary(String name,String body,String emptyMessage) {
-        TextView heading=text(name,24,INK);
-        heading.setTypeface(null,Typeface.BOLD);
-        pad(heading,0,8);
+    private void addSummary(String name, String key, String body, String emptyMessage) {
+        dashboardSection(name, key, true, content -> {
+            content.addView(readOnlyBody(body.isEmpty() ? emptyMessage : body, 0xffe4eee6));
+            content.addView(button("Email " + name, false, () -> email(name, body)));
+        });
+    }
+
+    private void dashboardSection(String name, String key, boolean openByDefault, Consumer<LinearLayout> fill) {
+        Button heading = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        heading.setTextSize(22);
+        heading.setTextColor(INK);
+        heading.setAllCaps(false);
+        heading.setTypeface(null, Typeface.BOLD);
+        heading.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        heading.setMinHeight(dp(48));
+        pad(heading, 0, 6);
         timeline.addView(heading);
-        timeline.addView(readOnlyBody(body.isEmpty()?emptyMessage:body,0xffe4eee6));
-        timeline.addView(button("Email "+name,false,()->email(name,body)));
+        LinearLayout content = column();
+        timeline.addView(content);
+        boolean expanded = store.setting(key, openByDefault ? "1" : "0").equals("1");
+        showDashboardSection(heading, name, content, expanded, fill);
+        heading.setOnClickListener(v -> {
+            if (busy) return;
+            boolean open = content.getVisibility() != View.VISIBLE;
+            store.putSetting(key, open ? "1" : "0");
+            showDashboardSection(heading, name, content, open, fill);
+        });
+    }
+
+    private void showDashboardSection(Button heading, String name, LinearLayout content, boolean open,
+                                      Consumer<LinearLayout> fill) {
+        if (open && content.getChildCount() == 0) fill.accept(content);
+        content.setVisibility(open ? View.VISIBLE : View.GONE);
+        heading.setText(getString(open ? R.string.section_open : R.string.section_closed, name));
+        heading.setContentDescription(getString(open ? R.string.collapse_section : R.string.expand_section, name));
     }
     private TextView readOnlyBody(String value,int color) {
         TextView body=text(value,15,INK); body.setTypeface(Typeface.MONOSPACE); body.setTextIsSelectable(true);

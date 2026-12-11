@@ -1,3 +1,8 @@
+# Todos as Text v1.5.0
+
+- Tap **Critical Todos**, **Top Items**, or **All lists** to expand or collapse that section. Each choice is remembered on this device.
+- **All lists** starts collapsed. Expand it to read each active list’s current note in drawer order, or tap a list name to open it.
+
 # Todos as Text v1.4.2
 
 - Restored the cleanup behavior from v1.4.0. A finished or canceled task takes its indented notes, headings, and subtasks with it during Clean Up. Blank lines are preserved.
