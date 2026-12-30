@@ -10,7 +10,10 @@ public final class TopItems {
 
     public static final class Summary {
         public final String top, critical;
-        Summary(String top, String critical) { this.top=top; this.critical=critical; }
+        public final int pendingCount;
+        Summary(String top, String critical, int pendingCount) {
+            this.top=top; this.critical=critical; this.pendingCount=pendingCount;
+        }
     }
 
     public static String from(String note) { return summarize(note,2).top; }
@@ -18,9 +21,11 @@ public final class TopItems {
     public static Summary summarize(String note, int limit) {
         StringBuilder top=new StringBuilder(), critical=new StringBuilder();
         int remaining=Math.max(1,Math.min(5,limit));
+        int pendingCount=0;
         for(String line:Cleanup.clean(note).split("\n")) {
             String task=line.trim();
             if(!task.startsWith("-") || !TaskLine.hasMarkerBoundary(task,1)) continue;
+            pendingCount++;
             if(remaining>0) {
                 appendLine(top,line);
                 remaining--;
@@ -37,7 +42,7 @@ public final class TopItems {
             }
             if(flagged) appendLine(critical,line);
         }
-        return new Summary(top.toString(),critical.toString());
+        return new Summary(top.toString(),critical.toString(),pendingCount);
     }
 
     private static void appendLine(StringBuilder dest,String line) {

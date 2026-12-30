@@ -4,6 +4,10 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 
 public class TopItemsTest {
+    @Test public void countsAllActiveTasksRegardlessOfPreviewLimit() {
+        assertEquals(3, TopItems.summarize("# Header\n- one\n  - sub\no cancel\n  - skip\nx done\n-[p0] two", 1).pendingCount);
+        assertEquals(0, TopItems.summarize("", 1).pendingCount);
+    }
     @Test public void ignoresHeadingsBlankLinesAndNotesBetweenTasks() {
         String note = "x closed\n  # Nested heading\n\n  -[p0] closed child\n# Heading\n  - first\n  \n"
                 + "Notes about -[p0] planning\n  # [critical] section\no canceled\n- [p0] second";

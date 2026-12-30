@@ -130,7 +130,7 @@ public final class MainActivity extends Activity {
             title.setText("# "+active.name);
             addListTimeline();
         }
-        store.putSetting("selected",""+selected); rebuildDrawer(lists); loading=false;
+        store.putSetting("selected",""+selected); if(drawerOpen) rebuildDrawer(lists); loading=false;
         savedLabel.setText(selected==-1?"Read-only overview · actions apply to active lists":"Edits save automatically on this device");
         if(bottom) scroll.post(()->scroll.fullScroll(selected==-1 || newestFirst()?View.FOCUS_UP:View.FOCUS_DOWN));
     }
@@ -344,8 +344,12 @@ public final class MainActivity extends Activity {
         TextView caption=text("YOUR LISTS",11,0xffbdb6cd); caption.setLetterSpacing(.12f); top.addView(caption,new LinearLayout.LayoutParams(0,-2,1));
         Button close=button("‹",false,()->closeDrawer()); close.setContentDescription("Close lists"); top.addView(close,new LinearLayout.LayoutParams(dp(44),dp(44))); drawer.addView(top);
         ScrollView channelScroll=new ScrollView(this); channelScroll.setVerticalScrollBarEnabled(false); LinearLayout channelList=column(); channelScroll.addView(channelList);
+        Map<Long,Integer> counts = new HashMap<>();
+        for (NoteStore.Version head : store.currentNotes()) {
+            counts.put(head.channel, TopItems.summarize(head.text, 1).pendingCount);
+        }
         for(NoteStore.Channel c:lists) {
-            TextView row=text("#   "+c.name,16,Color.WHITE); pad(row,12,15); row.setMaxLines(2); row.setEllipsize(TextUtils.TruncateAt.END); if(c.id==selected) row.setBackground(shape(0xff494354,0,10));
+            TextView row=text("#   "+c.name+" ("+counts.getOrDefault(c.id,0)+")",16,Color.WHITE); pad(row,12,15); row.setMaxLines(2); row.setEllipsize(TextUtils.TruncateAt.END); if(c.id==selected) row.setBackground(shape(0xff494354,0,10));
             row.setTag(c.id);
             row.setOnLongClickListener(v->!busy && v.startDragAndDrop(null,new View.DragShadowBuilder(v),v,0));
             row.setOnClickListener(v->{ if(busy)return; save(); selected=c.id; hideKeyboard(); closeDrawer(); refresh(true); }); channelList.addView(row);
@@ -385,7 +389,15 @@ public final class MainActivity extends Activity {
         for(int i=0;i<last;i++) if(y<rows.getChildAt(i).getBottom()) return i;
         return last;
     }
-    private void toggleDrawer() { drawerOpen=!drawerOpen; drawer.setVisibility(drawerOpen?View.VISIBLE:View.GONE); scrim.setVisibility(drawerOpen?View.VISIBLE:View.GONE); if(drawerOpen)hideKeyboard(); }
+    private void toggleDrawer() {
+        if (drawerOpen) { closeDrawer(); return; }
+        save();
+        rebuildDrawer(store.channels());
+        hideKeyboard();
+        drawerOpen=true;
+        drawer.setVisibility(View.VISIBLE);
+        scrim.setVisibility(View.VISIBLE);
+    }
     private void closeDrawer() { drawerOpen=false; drawer.setVisibility(View.GONE); scrim.setVisibility(View.GONE); }
     @Override public void onBackPressed() { if(busy)return; if(drawerOpen)closeDrawer(); else super.onBackPressed(); }
     private void showMenu() {
