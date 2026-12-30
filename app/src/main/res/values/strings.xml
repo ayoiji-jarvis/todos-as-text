@@ -1,4 +1,15 @@
 <resources>
+    <string name="search">Search</string>
+    <string name="search_hint">Search note text</string>
+    <string name="search_history">Search history also</string>
+    <string name="search_help">Enter words in any order. Use double quotes for an exact substring.</string>
+    <string name="search_empty">No matching notes.</string>
+    <string name="search_busy">Searching…</string>
+    <string name="back">Back</string>
+    <string name="back_arrow">‹</string>
+    <string name="current_note">Current note</string>
+    <string name="snapshot_date">Snapshot · %1$s</string>
+    <string name="archived_result">%1$s · Archived</string>
     <string name="section_open">▾\u2002%1$s</string>
     <string name="section_closed">▸\u2002%1$s</string>
     <string name="expand_section">Expand %1$s</string>

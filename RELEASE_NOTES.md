@@ -1,3 +1,9 @@
+# Todos as Text v1.6.0
+
+- The drawer shows the number of pending tasks and subtasks after each list name.
+- Open **Search** in the drawer to search the full text of current notes, including archived lists. Check **Search history also** to include saved snapshots.
+- Search is case-insensitive. All words must occur in the same note version, in any order. Double quotes match a literal substring. Each result includes up to 30 characters on either side of each matched term’s first occurrence. Tap a result to read its full text.
+
 # Todos as Text v1.5.0
 
 - Tap **Critical Todos**, **Top Items**, or **All lists** to expand or collapse that section. Each choice is remembered on this device.

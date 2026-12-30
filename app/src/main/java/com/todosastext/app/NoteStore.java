@@ -116,6 +116,43 @@ public final class NoteStore extends SQLiteOpenHelper {
     public synchronized List<Version> currentNotes() {
         return readVersions(getReadableDatabase()," WHERE current=1 AND channel_id IN (SELECT id FROM channels WHERE archived=0) ORDER BY channel_id",null);
     }
+    static final class SearchHit {
+        final long id, captured;
+        final boolean archived, current;
+        final String name, preview;
+
+        SearchHit(Cursor row, String preview) {
+            id = row.getLong(0);
+            name = row.getString(1);
+            archived = row.getInt(2) != 0;
+            current = row.getInt(3) != 0;
+            captured = row.getLong(4);
+            this.preview = preview;
+        }
+    }
+
+    synchronized List<SearchHit> search(NoteSearch query, boolean includeHistory) {
+        List<SearchHit> hits = new ArrayList<>();
+        if (query.isEmpty()) return hits;
+        String sql = "SELECT v.id,c.name,c.archived,v.current,v.captured_at,v.body "
+                + "FROM channels c JOIN versions v ON v.channel_id=c.id "
+                + (includeHistory ? "" : "WHERE v.current=1 ")
+                + "ORDER BY c.archived,c.position,c.created_at,c.id,v.current DESC,v.id DESC";
+        try (Cursor rows = getReadableDatabase().rawQuery(sql, null)) {
+            while (!Thread.currentThread().isInterrupted() && rows.moveToNext()) {
+                String preview = query.preview(rows.getString(5));
+                if (preview != null) hits.add(new SearchHit(rows, preview));
+            }
+        }
+        return hits;
+    }
+
+    synchronized String versionBody(long versionId) {
+        try (Cursor row = getReadableDatabase().rawQuery("SELECT body FROM versions WHERE id=?",
+                new String[]{Long.toString(versionId)})) {
+            return row.moveToFirst() ? row.getString(0) : null;
+        }
+    }
     private static List<Version> readVersions(SQLiteDatabase db,String clause,String[] args) {
         List<Version> result=new ArrayList<>();
         try(Cursor c=db.rawQuery("SELECT id,channel_id,body,created_at,captured_at,reason,current FROM versions"+clause,args)) {

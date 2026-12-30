@@ -89,10 +89,16 @@ public final class StoreInstrumentation extends Instrumentation {
                 store.setArchived(second,false);
                 store.importFrom(new ByteArrayInputStream(organized.toByteArray()));
                 check(store.channels(true).get(0).id==second,"Archive survives backup round trip");
+                NoteStore.SearchHit archivedHit = store.search(new NoteSearch("two"), false).get(0);
+                check(archivedHit.current && archivedHit.archived && store.versionBody(archivedHit.id).equals("- two"), "Archived current notes are searchable");
+                NoteSearch oldText = new NoteSearch("hidden one");
+                check(store.search(oldText, false).isEmpty(), "Current search excludes historical text");
+                NoteStore.SearchHit oldHit = store.search(oldText, true).get(0);
+                check(!oldHit.current && store.versionBody(oldHit.id).contains("hidden"), "History returns the matching snapshot");
                 store.setArchived(second,false);
                 check(store.channels().get(0).id==second && store.versions(second).size()==archivedVersions,"Restore recovers list order and history");
             }
-            result.putString("stream","\nPASS: 27 SQLite integration checks\n"); finish(Activity.RESULT_OK,result);
+            result.putString("stream","\nPASS: 30 SQLite integration checks\n"); finish(Activity.RESULT_OK,result);
         } catch(Throwable error) {
             result.putString("stream","\nFAIL: "+android.util.Log.getStackTraceString(error)); finish(Activity.RESULT_CANCELED,result);
         }

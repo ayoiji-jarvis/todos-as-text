@@ -8,6 +8,9 @@ The built debug APK is provided at `dist/Todos-as-Text-debug.apk`. Copy it to yo
 
 ## Use
 
+- The count in parentheses after each drawer list name includes pending tasks and subtasks outside finished or canceled branches.
+- Open **Search** in the drawer to find text in any current note, including archived lists. Check **Search history also** to include snapshots. For example, searching for **budget "next week"** finds versions containing the word **budget** anywhere and the exact substring **next week**, ignoring case. Each matching version has a preview with up to 30 characters around each term’s first match. Tap it to read the full version.
+
 - Tap a dashboard section heading to expand or collapse it. **Critical Todos** and **Top Items** start expanded. **All lists** starts collapsed and shows the full current note for each active list in drawer order. Tap a list name to edit it. The dashboard remembers which sections you leave open on this device.
 
 - **Critical Todos** appears first on the dashboard and includes every pending task marked `-[p0]`, `-[critical]`, or `-[p1]`. A space after the dash is optional. You can combine directives as in `- [work, critical] Call the vendor` or `-[work][p0] Call the vendor`. Directives must precede the task text. Completed and canceled subtrees are excluded from both summaries.

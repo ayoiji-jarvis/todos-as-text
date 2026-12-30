@@ -340,6 +340,16 @@ public final class MainActivity extends Activity {
         TextView home=text("⌂   Dashboard",16,Color.WHITE); pad(home,12,15);
         if(selected==-1)home.setBackground(shape(0xff494354,0,10));
         home.setOnClickListener(v->{if(!busy)openList(-1);}); drawer.addView(home);
+        TextView search = text(getString(R.string.search), 16, Color.WHITE);
+        pad(search, 12, 15);
+        search.setFocusable(true);
+        search.setOnClickListener(v -> {
+            if (busy) return;
+            save();
+            closeDrawer();
+            startActivity(new Intent(this, SearchActivity.class));
+        });
+        drawer.addView(search);
         LinearLayout top=new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL); pad(top,0,18);
         TextView caption=text("YOUR LISTS",11,0xffbdb6cd); caption.setLetterSpacing(.12f); top.addView(caption,new LinearLayout.LayoutParams(0,-2,1));
         Button close=button("‹",false,()->closeDrawer()); close.setContentDescription("Close lists"); top.addView(close,new LinearLayout.LayoutParams(dp(44),dp(44))); drawer.addView(top);

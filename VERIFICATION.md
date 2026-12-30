@@ -1,5 +1,13 @@
 # Verification
 
+## Version 1.6.0 — December 29, 2026
+
+On the Android 10 emulator the drawer showed three pending tasks for Weekly reset and zero for Toolbar check. Searching for **week plan** returned the current Weekly reset note. Enabling **Search history also** added timestamped snapshots, and tapping one opened its full text.
+
+All 25 unit tests and 30 Android SQLite integration checks passed, including quoted substrings, AND matching, 30-character Unicode context, archived notes, and snapshot retrieval. Android lint reported zero errors and seven warnings. The APK passed signature verification.
+
+[Drawer counts](screenshots/drawer.png) · [Search results](screenshots/search.png)
+
 ## Version 1.5.0 — December 11, 2026
 
 After upgrading on the Android 10 emulator, Critical Todos and Top Items started expanded and All lists started collapsed. Each summary hid its note and email action when collapsed. All lists displayed the full read-only current notes in drawer order, and tapping a list name opened its editor. All three choices persisted after a cold restart. All 21 unit tests passed. Android lint reported zero errors and six existing warnings. The APK passed signature verification.
