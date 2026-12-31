@@ -8,6 +8,8 @@ The built debug APK is provided at `dist/Todos-as-Text-debug.apk`. Copy it to yo
 
 ## Use
 
+- In a current note, tap **↑** or **↓** to swap the task at the cursor with the adjacent task at the same indentation under the same parent. Its nested tasks and indented notes travel with it. The cursor follows the task for repeated moves. A heading or prose line at the same indentation separates groups.
+
 - **Today** is pinned between Dashboard and Search. In a regular list, place the cursor on a task and tap **Do Today** to append a copy, including its indented notes and subtasks. The copied task starts at the top indentation level. Edit, snapshot, clean up, or email Today like a regular list.
 - Today’s day starts at 2 a.m. local time. On the first open or return to the app in a new day, Today saves its previous contents in history and opens an empty note. An empty Today rolls over without creating a snapshot. Today is searchable and travels with SQLite backups. The dashboard summaries use the original lists so copied tasks appear there only once.
 

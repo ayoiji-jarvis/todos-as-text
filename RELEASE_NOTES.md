@@ -1,3 +1,8 @@
+# Todos as Text v1.8.0
+
+- The dashboard opens with the current **Today** note above Critical Todos. Tap the heading to collapse or expand it. The dashboard remembers your choice.
+- In regular lists and Today, tap **↑** or **↓** to move the task at the cursor one place among its siblings. Its children and indented notes move with it, and the cursor follows the task.
+
 # Todos as Text v1.7.0
 
 - Open **Today** between Dashboard and Search. Use **Do Today** on a regular list’s toolbar to copy the task at the cursor and its indented contents to the bottom of Today.

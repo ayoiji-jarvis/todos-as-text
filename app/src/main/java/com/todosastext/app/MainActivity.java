@@ -257,7 +257,10 @@ public final class MainActivity extends Activity {
             editor.setContentDescription("Current note, free text editor"); editor.setSaveEnabled(false);
             LinearLayout.LayoutParams toolbarParams = new LinearLayout.LayoutParams(-2, -2);
             toolbarParams.topMargin = dp(4);
-            block.addView(noteToolbar(editor), toolbarParams);
+            HorizontalScrollView toolbarScroll = new HorizontalScrollView(this);
+            toolbarScroll.setHorizontalScrollBarEnabled(false);
+            toolbarScroll.addView(noteToolbar(editor));
+            block.addView(toolbarScroll, toolbarParams);
             bodyParams.topMargin = 0;
             editor.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s,int st,int count,int after) {}
@@ -293,6 +296,8 @@ public final class MainActivity extends Activity {
         }));
         tools.addView(toolbarAction("✔", "Mark task done", GREEN, 19, () -> markTask(note, 'x')));
         tools.addView(toolbarAction("✖", "Mark task canceled", 0xffb3261e, 21, () -> markTask(note, 'o')));
+        tools.addView(toolbarAction("↑", "Move task up", INK, 21, () -> moveTask(note, true)));
+        tools.addView(toolbarAction("↓", "Move task down", INK, 21, () -> moveTask(note, false)));
         if (selected != NoteStore.TODAY) {
             Button today = toolbarAction("Do Today", "Do Today", INK, 14, () -> {
                 String block = TaskLine.blockAt(note.getText().toString(), note.getSelectionEnd());
@@ -323,6 +328,15 @@ public final class MainActivity extends Activity {
         button.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
         button.setOnClickListener(v -> { if (!busy) action.run(); });
         return button;
+    }
+
+    private void moveTask(EditText note, boolean up) {
+        Editable text = note.getText();
+        TaskLine.Move move = TaskLine.move(text.toString(), note.getSelectionEnd(), up);
+        if (move == null) return;
+        note.requestFocus();
+        text.replace(move.start, move.end, move.replacement);
+        note.setSelection(move.cursor);
     }
 
     private void markTask(EditText note, char marker) {

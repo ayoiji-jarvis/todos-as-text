@@ -58,4 +58,64 @@ final class TaskLine {
         }
         return block.toString();
     }
+
+    static final class Move {
+        final int start, end, cursor;
+        final String replacement;
+
+        Move(int start, int end, String replacement, int cursor) {
+            this.start = start;
+            this.end = end;
+            this.replacement = replacement;
+            this.cursor = cursor;
+        }
+    }
+
+    static Move move(String text, int cursor, boolean up) {
+        int marker = markerAt(text, cursor);
+        if (marker < 0) return null;
+        String[] lines = text.split("\n", -1);
+        int[] starts = new int[lines.length];
+        int selected = 0;
+        for (int i = 1; i < lines.length; i++) {
+            starts[i] = starts[i - 1] + lines[i - 1].length() + 1;
+            if (starts[i] <= marker) selected = i;
+        }
+        int indent = Cleanup.indentation(lines[selected]);
+        int step = up ? -1 : 1;
+        int peer = selected + step;
+        while (peer >= 0 && peer < lines.length) {
+            String line = lines[peer];
+            if (!line.trim().isEmpty() && Cleanup.indentation(line) <= indent) break;
+            peer += step;
+        }
+        if (peer < 0 || peer >= lines.length || Cleanup.indentation(lines[peer]) != indent
+                || markerAt(lines[peer], 0) < 0) return null;
+
+        int first = Math.min(selected, peer);
+        int second = Math.max(selected, peer);
+        int firstEnd = branchEnd(lines, starts, first, indent);
+        int secondEnd = branchEnd(lines, starts, second, indent);
+        String before = text.substring(starts[first], firstEnd);
+        String between = text.substring(firstEnd, starts[second]);
+        String after = text.substring(starts[second], secondEnd);
+        int newStart = up ? starts[first] : starts[first] + after.length() + between.length();
+        int withinLine = Math.min(cursor - starts[selected], contentLength(lines, selected));
+        return new Move(starts[first], secondEnd, after + between + before, newStart + withinLine);
+    }
+
+    private static int branchEnd(String[] lines, int[] starts, int root, int indent) {
+        int last = root;
+        for (int i = root + 1; i < lines.length; i++) {
+            if (lines[i].trim().isEmpty()) continue;
+            if (Cleanup.indentation(lines[i]) <= indent) break;
+            last = i;
+        }
+        return starts[last] + contentLength(lines, last);
+    }
+
+    private static int contentLength(String[] lines, int i) {
+        // Keep the separator between sibling blocks intact for CRLF notes as well as LF.
+        return lines[i].length() - (i < lines.length - 1 && lines[i].endsWith("\r") ? 1 : 0);
+    }
 }

@@ -1,5 +1,13 @@
 # Verification
 
+## Version 1.8.0 — December 31, 2026
+
+On the Android 10 emulator the dashboard showed the current Today note above Critical Todos. Collapsing Today and restarting preserved its closed state. On the regular note toolbar the up and down arrows appeared between cancel and Do Today. Moving a parent swapped its full branch with the adjacent task. Moving a child carried its grandchild and kept both under the same parent. The reverse move worked without repositioning the cursor. Today’s editor also showed both arrows.
+
+All 29 unit tests and the Android SQLite integration suite passed. The movement tests cover closed tasks, headings, blank lines, tabs, CRLF line endings, and the beginning and end of a sibling group. Android lint reported zero errors and six warnings. The APK passed signature verification.
+
+[Today on the dashboard](screenshots/dashboard.png) · [Reordering toolbar](screenshots/current-note-toolbar.png)
+
 ## Version 1.7.0 — December 31, 2026
 
 Upgraded a v1.6.0 emulator workspace with existing lists and snapshots. The drawer placed Today between Dashboard and Search. Do Today appended a task and its indented child, preserved the source text, and showed two pending tasks in Today. Manual Snapshot created a read-only historical copy. Bringing the app to the foreground with an overdue Today date saved a Today reset snapshot and emptied the editor. A second reopen kept the same version count.
