@@ -52,6 +52,11 @@ public final class SearchActivity extends Activity {
         schedule(0);
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        if (store.resetTodayIfDue(java.time.ZonedDateTime.now())) schedule(0);
+    }
+
     @Override protected void onRestoreInstanceState(Bundle state) {
         super.onRestoreInstanceState(state);
         schedule(0);

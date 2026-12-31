@@ -1,3 +1,8 @@
+# Todos as Text v1.7.0
+
+- Open **Today** between Dashboard and Search. Use **Do Today** on a regular list’s toolbar to copy the task at the cursor and its indented contents to the bottom of Today.
+- Today starts fresh on the first app open or return after the local 2 a.m. day boundary. Its previous contents are snapshotted if present. Today supports editing, history, manual snapshots, clean-up, email, search, and backup.
+
 # Todos as Text v1.6.0
 
 - The drawer shows the number of pending tasks and subtasks after each list name.

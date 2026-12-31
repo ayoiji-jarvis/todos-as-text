@@ -8,6 +8,9 @@ The built debug APK is provided at `dist/Todos-as-Text-debug.apk`. Copy it to yo
 
 ## Use
 
+- **Today** is pinned between Dashboard and Search. In a regular list, place the cursor on a task and tap **Do Today** to append a copy, including its indented notes and subtasks. The copied task starts at the top indentation level. Edit, snapshot, clean up, or email Today like a regular list.
+- Today’s day starts at 2 a.m. local time. On the first open or return to the app in a new day, Today saves its previous contents in history and opens an empty note. An empty Today rolls over without creating a snapshot. Today is searchable and travels with SQLite backups. The dashboard summaries use the original lists so copied tasks appear there only once.
+
 - The count in parentheses after each drawer list name includes pending tasks and subtasks outside finished or canceled branches.
 - Open **Search** in the drawer to find text in any current note, including archived lists. Check **Search history also** to include snapshots. For example, searching for **budget "next week"** finds versions containing the word **budget** anywhere and the exact substring **next week**, ignoring case. Each matching version has a preview with up to 30 characters around each term’s first match. Tap it to read the full version.
 

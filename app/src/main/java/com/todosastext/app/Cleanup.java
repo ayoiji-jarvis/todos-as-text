@@ -37,7 +37,7 @@ public final class Cleanup {
                 TaskLine.hasMarkerBoundary(line, 1);
     }
 
-    private static int indentation(String line) {
+    static int indentation(String line) {
         int width = 0;
         for (int i = 0; i < line.length(); i++) {
             char c = line.charAt(i);

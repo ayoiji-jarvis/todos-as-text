@@ -7,12 +7,16 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import java.io.*;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 public final class NoteStore extends SQLiteOpenHelper {
     public static final String FILE_NAME = "todos-as-text.sqlite";
     private static final int APP_ID = 0x54415431;
+    static final long TODAY = 0;
+    private static final String TODAY_DAY = "today_day";
     private final Context context;
 
     public static final class Channel {
@@ -31,7 +35,7 @@ public final class NoteStore extends SQLiteOpenHelper {
         }
     }
 
-    public NoteStore(Context context) { super(context, FILE_NAME, null, 2); this.context=context; }
+    public NoteStore(Context context) { super(context, FILE_NAME, null, 3); this.context=context; }
     @Override public void onConfigure(SQLiteDatabase db) { db.setForeignKeyConstraintsEnabled(true); }
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("PRAGMA application_id=" + APP_ID);
@@ -42,14 +46,54 @@ public final class NoteStore extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX timeline ON versions(channel_id,id)");
         db.execSQL("CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)");
         createGuards(db);
+        createToday(db);
     }
     private static void createGuards(SQLiteDatabase db) {
         db.execSQL("CREATE TRIGGER immutable_update BEFORE UPDATE ON versions WHEN OLD.current=0 BEGIN SELECT RAISE(ABORT,'Snapshots are immutable'); END");
         db.execSQL("CREATE TRIGGER immutable_delete BEFORE DELETE ON versions WHEN OLD.current=0 BEGIN SELECT RAISE(ABORT,'Snapshots are immutable'); END");
     }
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        if (oldVersion != 1 || newVersion != 2) throw new IllegalStateException("Unsupported database version");
-        addOrganizationColumns(db);
+        if (oldVersion < 1 || oldVersion > 2 || newVersion != 3) throw new IllegalStateException("Unsupported database version");
+        if (oldVersion == 1) addOrganizationColumns(db);
+        createToday(db);
+    }
+    private static void createToday(SQLiteDatabase db) {
+        ZonedDateTime now = ZonedDateTime.now();
+        long millis = now.toInstant().toEpochMilli();
+        db.execSQL("INSERT INTO channels(id,name,created_at) VALUES(?, 'Today', ?)", new Object[]{TODAY, millis});
+        insertHead(db, TODAY, "", millis);
+        db.execSQL("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", new Object[]{TODAY_DAY, todayDate(now).toString()});
+    }
+    static LocalDate todayDate(ZonedDateTime now) {
+        LocalDate date = now.toLocalDate();
+        ZonedDateTime boundary = date.atTime(LocalTime.of(2, 0)).atZone(now.getZone());
+        return now.isBefore(boundary) ? date.minusDays(1) : date;
+    }
+    synchronized boolean resetTodayIfDue(ZonedDateTime now) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            LocalDate date = todayDate(now);
+            boolean snapshot = false;
+            if (date.isAfter(LocalDate.parse(setting(TODAY_DAY, date.toString())))) {
+                Version head = currentVersion(db, TODAY);
+                snapshot = !head.text.isEmpty();
+                if (snapshot) replaceHead(db, head, "Today reset", "", now.toInstant().toEpochMilli());
+                putSetting(TODAY_DAY, date.toString());
+            }
+            db.setTransactionSuccessful();
+            return snapshot;
+        } finally { db.endTransaction(); }
+    }
+    synchronized void appendToToday(String block) {
+        if (block.isEmpty()) return;
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            String body = currentVersion(db, TODAY).text;
+            save(TODAY, body + (body.isEmpty() || body.endsWith("\n") ? "" : "\n") + block);
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
     }
     private static void addOrganizationColumns(SQLiteDatabase db) {
         db.execSQL("ALTER TABLE channels ADD COLUMN archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0,1))");
@@ -60,12 +104,13 @@ public final class NoteStore extends SQLiteOpenHelper {
     }
     public synchronized List<Channel> channels(boolean archived) {
         List<Channel> result = new ArrayList<>();
-        try (Cursor c=getReadableDatabase().rawQuery("SELECT id,name FROM channels WHERE archived=? ORDER BY position,created_at,id",new String[]{archived?"1":"0"})) {
+        try (Cursor c=getReadableDatabase().rawQuery("SELECT id,name FROM channels WHERE id<>0 AND archived=? ORDER BY position,created_at,id",new String[]{archived?"1":"0"})) {
             while(c.moveToNext()) result.add(new Channel(c.getLong(0),c.getString(1)));
         }
         return result;
     }
     public synchronized void setArchived(long id, boolean archived) {
+        if (id == TODAY) return;
         getWritableDatabase().execSQL("UPDATE channels SET archived=? WHERE id=?",new Object[]{archived?1:0,id});
     }
     public synchronized void moveChannel(long id, int index) {
@@ -98,7 +143,7 @@ public final class NoteStore extends SQLiteOpenHelper {
         } finally { db.endTransaction(); }
     }
     public synchronized void rename(long channel,String name) {
-        if(name.trim().isEmpty()) return;
+        if(channel == TODAY || name.trim().isEmpty()) return;
         ContentValues v=new ContentValues(); v.put("name",name.trim());
         getWritableDatabase().update("channels",v,"id=?",new String[]{""+channel});
     }
@@ -114,7 +159,7 @@ public final class NoteStore extends SQLiteOpenHelper {
         return rows.get(0);
     }
     public synchronized List<Version> currentNotes() {
-        return readVersions(getReadableDatabase()," WHERE current=1 AND channel_id IN (SELECT id FROM channels WHERE archived=0) ORDER BY channel_id",null);
+        return readVersions(getReadableDatabase()," WHERE current=1 AND channel_id<>0 AND channel_id IN (SELECT id FROM channels WHERE archived=0) ORDER BY channel_id",null);
     }
     static final class SearchHit {
         final long id, captured;
@@ -173,15 +218,19 @@ public final class NoteStore extends SQLiteOpenHelper {
         SQLiteDatabase db=getWritableDatabase(); db.beginTransaction();
         try {
             List<Channel> lists=channels(); long now=System.currentTimeMillis();
+            lists.add(new Channel(TODAY,"Today"));
             for(Channel c:lists) advance(db,c.id,clean?"Clean-up":"Snapshot",clean,now);
             db.setTransactionSuccessful(); return lists.size();
         } finally { db.endTransaction(); }
     }
     private static void advance(SQLiteDatabase db,long channel,String reason,boolean clean,long now) {
         Version old=currentVersion(db,channel);
+        replaceHead(db, old, reason, clean ? Cleanup.clean(old.text) : old.text, now);
+    }
+    private static void replaceHead(SQLiteDatabase db, Version old, String reason, String body, long now) {
         ContentValues frozen=new ContentValues(); frozen.put("current",0); frozen.put("captured_at",now); frozen.put("reason",reason);
         db.update("versions",frozen,"id=?",new String[]{""+old.id});
-        insertHead(db,channel,clean?Cleanup.clean(old.text):old.text,now);
+        insertHead(db,old.channel,body,now);
     }
     private static void insertHead(SQLiteDatabase db,long channel,String text,long now) {
         ContentValues v=new ContentValues(); v.put("channel_id",channel); v.put("body",text); v.put("created_at",now); v.putNull("captured_at"); v.put("reason","Current"); v.put("current",1);
@@ -217,11 +266,16 @@ public final class NoteStore extends SQLiteOpenHelper {
             try(SQLiteDatabase source=SQLiteDatabase.openDatabase(incoming.getPath(),null,SQLiteDatabase.OPEN_READONLY)) {
                 require(scalar(source,"PRAGMA application_id").equals(""+APP_ID),"This is not a Todos as Text database.");
                 int backupVersion=source.getVersion();
-                require(backupVersion==1 || backupVersion==2,"Unsupported backup version.");
+                require(backupVersion>=1 && backupVersion<=3,"Unsupported backup version.");
                 require(scalar(source,"PRAGMA integrity_check").equals("ok"),"The database is damaged.");
                 try(Cursor c=source.rawQuery("PRAGMA foreign_key_check",null)) { require(!c.moveToFirst(),"Broken list references."); }
                 require(Long.parseLong(scalar(source,"SELECT count(*) FROM versions"))<=100000,"Backup contains too many versions.");
                 List<Version> versions=readVersions(source," ORDER BY id",null);
+                String importedDay = null;
+                if (backupVersion == 3) {
+                    require(scalar(source,"SELECT count(*) FROM channels WHERE id=0 AND name='Today' AND archived=0").equals("1"),"Missing Today list.");
+                    importedDay = LocalDate.parse(scalar(source,"SELECT value FROM settings WHERE key='today_day'")).toString();
+                }
                 List<ContentValues> channels=new ArrayList<>();
                 String organization=backupVersion==1?"0,0":"archived,position";
                 try(Cursor c=source.rawQuery("SELECT id,name,created_at,"+organization+" FROM channels",null)) {
@@ -243,6 +297,11 @@ public final class NoteStore extends SQLiteOpenHelper {
                         ContentValues v=new ContentValues(); v.put("id",row.id); v.put("channel_id",row.channel); v.put("body",row.text); v.put("created_at",row.created); v.put("captured_at",row.captured); v.put("reason",row.reason); v.put("current",row.current?1:0); target.insertOrThrow("versions",null,v);
                     }
                     createGuards(target);
+                    if (importedDay == null) createToday(target);
+                    else {
+                        putSetting(TODAY_DAY, importedDay);
+                        resetTodayIfDue(ZonedDateTime.now());
+                    }
                     // Device-local preference stays local; don't immediately clean imported heads.
                     putSetting("last_sweep",LocalDate.now().toString());
                     dbSelectionReset();

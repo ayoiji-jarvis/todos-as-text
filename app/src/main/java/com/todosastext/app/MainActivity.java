@@ -31,7 +31,7 @@ public final class MainActivity extends Activity {
     private TextView title, savedLabel;
     private Button cleanButton;
     private View scrim;
-    private boolean loading, busy, drawerOpen;
+    private boolean loading, busy, drawerOpen, dirty;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable autosave=()->save();
     private final java.util.concurrent.ExecutorService io=Executors.newSingleThreadExecutor();
@@ -44,8 +44,10 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if(store!=null && !busy) {
-            save(); int count=store.dailySweep();
-            if(count>0) { refresh(true); toast("Daily clean-up complete · "+count+" lists"); }
+            store.resetTodayIfDue(ZonedDateTime.now());
+            int count=store.dailySweep();
+            if(count>0 || selected==NoteStore.TODAY) refresh(true);
+            if(count>0) toast("Daily clean-up complete · "+count+" lists");
         }
     }
     @Override protected void onPause() { save(); super.onPause(); }
@@ -116,18 +118,18 @@ public final class MainActivity extends Activity {
         scrim.setVisibility(View.GONE); drawer.setVisibility(View.GONE);
     }
     private void refresh(boolean bottom) {
-        loading=true; editor=null;
+        loading=true; editor=null; dirty=false;
         List<NoteStore.Channel> lists=store.channels();
         NoteStore.Channel active=null; for(NoteStore.Channel c:lists) if(c.id==selected) active=c;
-        if(active==null) selected=-1;
+        if(active==null && selected!=NoteStore.TODAY) selected=-1;
         timeline.removeAllViews();
         cleanButton.setText(selected==-1?"✦  Clean All":"✦  Clean Up");
-        if(active==null) {
+        if(selected==-1) {
             title.setText("Dashboard");
             addDashboard(lists);
             if(lists.isEmpty()) timeline.addView(button("+  New list",true,this::newList));
         } else {
-            title.setText("# "+active.name);
+            title.setText(selected==NoteStore.TODAY ? "Today" : "# "+active.name);
             addListTimeline();
         }
         store.putSetting("selected",""+selected); if(drawerOpen) rebuildDrawer(lists); loading=false;
@@ -225,7 +227,7 @@ public final class MainActivity extends Activity {
         pad(body,16,16); body.setBackground(shape(color,0,14)); return body;
     }
     private void openList(long id) { save(); selected=id; hideKeyboard(); closeDrawer(); refresh(true); }
-    private String listName(long id) { for(NoteStore.Channel c:store.channels())if(c.id==id)return c.name; return "Todos as Text"; }
+    private String listName(long id) { if(id==NoteStore.TODAY)return "Today"; for(NoteStore.Channel c:store.channels())if(c.id==id)return c.name; return "Todos as Text"; }
     private void email(String listName,String body) {
         Intent intent=new Intent(Intent.ACTION_SENDTO,android.net.Uri.parse("mailto:"));
         intent.putExtra(Intent.EXTRA_SUBJECT,listName+" todos - "+LocalDate.now()); intent.putExtra(Intent.EXTRA_TEXT,body);
@@ -254,7 +256,7 @@ public final class MainActivity extends Activity {
             bodyParams.topMargin = 0;
             editor.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s,int st,int count,int after) {}
-                public void onTextChanged(CharSequence s,int start,int before,int count) { if(!loading) { savedLabel.setText("Saving…"); handler.removeCallbacks(autosave); handler.postDelayed(autosave,300); } }
+                public void onTextChanged(CharSequence s,int start,int before,int count) { if(!loading) { dirty=true; savedLabel.setText("Saving…"); handler.removeCallbacks(autosave); handler.postDelayed(autosave,300); } }
                 public void afterTextChanged(Editable e) {}
             }); block.addView(editor,bodyParams);
         } else {
@@ -286,6 +288,17 @@ public final class MainActivity extends Activity {
         }));
         tools.addView(toolbarAction("✔", "Mark task done", GREEN, 19, () -> markTask(note, 'x')));
         tools.addView(toolbarAction("✖", "Mark task canceled", 0xffb3261e, 21, () -> markTask(note, 'o')));
+        if (selected != NoteStore.TODAY) {
+            Button today = toolbarAction("Do Today", "Do Today", INK, 14, () -> {
+                String block = TaskLine.blockAt(note.getText().toString(), note.getSelectionEnd());
+                if (block.isEmpty()) { toast("Place the cursor on a task"); return; }
+                store.appendToToday(block);
+                toast("Copied to Today");
+            });
+            today.setLayoutParams(new LinearLayout.LayoutParams(-2, dp(48)));
+            pad(today, 12, 0);
+            tools.addView(today);
+        }
         return tools;
     }
 
@@ -318,7 +331,7 @@ public final class MainActivity extends Activity {
     }
     private void save() {
         handler.removeCallbacks(autosave);
-        if(editor!=null && !loading && !busy && selected!=-1) { store.save(selected,editor.getText().toString()); savedLabel.setText("Saved on this device · plain text, always"); }
+        if(dirty && editor!=null && !loading && !busy && selected!=-1) { store.save(selected,editor.getText().toString()); dirty=false; savedLabel.setText("Saved on this device · plain text, always"); }
     }
     private void advance(boolean clean) {
         if(selected==-1) {
@@ -340,6 +353,13 @@ public final class MainActivity extends Activity {
         TextView home=text("⌂   Dashboard",16,Color.WHITE); pad(home,12,15);
         if(selected==-1)home.setBackground(shape(0xff494354,0,10));
         home.setOnClickListener(v->{if(!busy)openList(-1);}); drawer.addView(home);
+        int todayCount = TopItems.summarize(store.currentVersion(NoteStore.TODAY).text, 1).pendingCount;
+        TextView today = text("Today (" + todayCount + ")", 16, Color.WHITE);
+        pad(today, 12, 15);
+        if (selected == NoteStore.TODAY) today.setBackground(shape(0xff494354,0,10));
+        today.setFocusable(true);
+        today.setOnClickListener(v -> { if (!busy) openList(NoteStore.TODAY); });
+        drawer.addView(today);
         TextView search = text(getString(R.string.search), 16, Color.WHITE);
         pad(search, 12, 15);
         search.setFocusable(true);
@@ -412,7 +432,8 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed() { if(busy)return; if(drawerOpen)closeDrawer(); else super.onBackPressed(); }
     private void showMenu() {
         List<String> entries=new ArrayList<>(Arrays.asList(selected==-1?"New list":"Rename list","Automatic clean-up: "+(store.setting("auto","0").equals("1")?"on":"off"),"Export SQLite backup","Import SQLite backup","How it works","History order: newest at the "+(newestFirst()?"top":"bottom"),"Top Items per list: "+topLimit(),"Restore archived list"));
-        if(selected!=-1) entries.add("Archive list");
+        if(selected==NoteStore.TODAY) entries.set(0, "New list");
+        if(selected>0) entries.add("Archive list");
         CheckBox hideHistory = new CheckBox(this);
         hideHistory.setText(R.string.hide_history);
         hideHistory.setMinHeight(dp(48));
@@ -459,7 +480,7 @@ public final class MainActivity extends Activity {
     }
     private void launchPicker(Intent intent,int request) { try { startActivityForResult(intent,request); } catch(ActivityNotFoundException e) { toast("No file picker is available on this device."); } }
     private void rename() {
-        if(selected==-1) { newList(); return; }
+        if(selected==-1 || selected==NoteStore.TODAY) { newList(); return; }
         EditText input=new EditText(this); input.setSingleLine(); for(NoteStore.Channel c:store.channels())if(c.id==selected)input.setText(c.name); pad(input,24,12);
         new AlertDialog.Builder(this).setTitle("Rename list").setView(input).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{ save(); store.rename(selected,input.getText().toString()); refresh(false); }).show();
     }

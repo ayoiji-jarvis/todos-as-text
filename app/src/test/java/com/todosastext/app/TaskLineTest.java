@@ -4,6 +4,13 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class TaskLineTest {
+    @Test public void copiesCursorTaskAndDescendantsUntilNextPeer() {
+        String text = "- parent\n  -[p0] call\n\t- child\n\n      detail\n    o closed\n  - sibling\n- end";
+        assertEquals("-[p0] call\n  - child\n\n    detail\n  o closed", TaskLine.blockAt(text, text.indexOf("call")));
+        assertEquals("- end", TaskLine.blockAt(text, text.length()));
+        assertEquals("", TaskLine.blockAt(text, text.indexOf("detail")));
+        assertEquals("o closed", TaskLine.blockAt(text, text.indexOf("closed")));
+    }
     @Test public void cursorTargetsIndentedLineIncludingItsEnd() {
         String note = "heading\n\t  -[p0] call\n- next";
         for (int pos = 8; pos <= note.indexOf("\n- next"); pos++) {

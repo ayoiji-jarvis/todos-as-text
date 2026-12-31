@@ -64,9 +64,9 @@ public final class StoreInstrumentation extends Instrumentation {
                 store.save(id,"- one\nx done\n  - hidden"); store.save(second,"o canceled\n- two");
                 int firstCount=store.versions(id).size(), secondCount=store.versions(second).size();
                 check(store.currentNotes().size()==2,"Dashboard reads only current heads");
-                check(store.snapshotAll(false)==2,"Snapshot All covers all lists");
+                check(store.snapshotAll(false)==3,"Snapshot All covers all lists including Today");
                 check(store.versions(id).size()==firstCount+1 && store.versions(second).size()==secondCount+1 && last(store,id).text.equals("- one\nx done\n  - hidden"),"Bulk snapshot preserves exact text");
-                check(store.snapshotAll(true)==2 && last(store,id).text.equals("- one") && last(store,second).text.equals("- two"),"Clean All cleans every head");
+                check(store.snapshotAll(true)==3 && last(store,id).text.equals("- one") && last(store,second).text.equals("- two"),"Clean All cleans every head");
                 check(store.versions(id).get(firstCount).text.equals("- one\nx done\n  - hidden"),"Clean All preserves frozen history");
                 int countBefore=store.versions(id).size();
                 store.getWritableDatabase().execSQL("CREATE TRIGGER fail_bulk BEFORE UPDATE ON versions WHEN OLD.current=1 AND OLD.channel_id="+second+" BEGIN SELECT RAISE(ABORT,'test failure'); END");
@@ -82,7 +82,7 @@ public final class StoreInstrumentation extends Instrumentation {
                 store.setArchived(second,true);
                 int archivedVersions=store.versions(second).size();
                 store.putSetting("last_sweep","2000-01-01");
-                check(store.snapshotAll(false)==1 && store.snapshotAll(true)==1 && store.dailySweep()==1,"Bulk actions skip archived lists");
+                check(store.snapshotAll(false)==2 && store.snapshotAll(true)==2 && store.dailySweep()==1,"Bulk actions skip archived lists");
                 check(store.currentNotes().size()==1 && store.versions(second).size()==archivedVersions,"Archive preserves history");
                 ByteArrayOutputStream organized=new ByteArrayOutputStream();
                 store.exportTo(organized);
@@ -97,11 +97,36 @@ public final class StoreInstrumentation extends Instrumentation {
                 check(!oldHit.current && store.versionBody(oldHit.id).contains("hidden"), "History returns the matching snapshot");
                 store.setArchived(second,false);
                 check(store.channels().get(0).id==second && store.versions(second).size()==archivedVersions,"Restore recovers list order and history");
+                checkToday(store);
             }
-            result.putString("stream","\nPASS: 30 SQLite integration checks\n"); finish(Activity.RESULT_OK,result);
+            result.putString("stream","\nPASS: SQLite integration checks including Today\n"); finish(Activity.RESULT_OK,result);
         } catch(Throwable error) {
             result.putString("stream","\nFAIL: "+android.util.Log.getStackTraceString(error)); finish(Activity.RESULT_CANCELED,result);
         }
+    }
+    private static void checkToday(NoteStore store) throws IOException {
+        long today = NoteStore.TODAY;
+        java.time.ZonedDateTime cutoff = java.time.ZonedDateTime.parse("2026-12-31T02:00:00-08:00[America/Los_Angeles]");
+        store.putSetting("today_day", "2026-12-30");
+        store.appendToToday("- first");
+        store.appendToToday("- next\n  - child");
+        String expected = "- first\n- next\n  - child";
+        int count = store.versions(today).size();
+        check(!store.resetTodayIfDue(cutoff.minusSeconds(1)) && last(store,today).text.equals(expected), "Before 2 am retains contents");
+        check(store.resetTodayIfDue(cutoff) && last(store,today).text.isEmpty(), "At 2 am starts empty");
+        List<NoteStore.Version> rows = store.versions(today);
+        check(rows.size()==count+1 && rows.get(count-1).text.equals(expected) && rows.get(count-1).captured!=null, "Reset captures exact old text");
+        store.appendToToday("- new day");
+        check(!store.resetTodayIfDue(cutoff.plusHours(5)) && last(store,today).text.equals("- new day"), "Same day is retained");
+        store.save(today, "");
+        check(!store.resetTodayIfDue(cutoff.plusDays(3)) && store.versions(today).size()==count+1, "Missed days and empty head create no snapshots");
+        store.appendToToday("- from backup");
+        store.putSetting("today_day", NoteStore.todayDate(java.time.ZonedDateTime.now()).toString());
+        ByteArrayOutputStream backup = new ByteArrayOutputStream();
+        store.exportTo(backup);
+        store.save(today,"changed");
+        store.importFrom(new ByteArrayInputStream(backup.toByteArray()));
+        check(last(store,today).text.equals("- from backup") && store.versions(today).size()==count+1, "Today backup restores current note and history");
     }
     private static NoteStore.Version last(NoteStore store,long id) { List<NoteStore.Version> rows=store.versions(id); return rows.get(rows.size()-1); }
     private static void check(boolean condition,String name) { if(!condition)throw new AssertionError(name); }

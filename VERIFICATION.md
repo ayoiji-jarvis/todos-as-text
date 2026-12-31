@@ -1,5 +1,13 @@
 # Verification
 
+## Version 1.7.0 — December 31, 2026
+
+Upgraded a v1.6.0 emulator workspace with existing lists and snapshots. The drawer placed Today between Dashboard and Search. Do Today appended a task and its indented child, preserved the source text, and showed two pending tasks in Today. Manual Snapshot created a read-only historical copy. Bringing the app to the foreground with an overdue Today date saved a Today reset snapshot and emptied the editor. A second reopen kept the same version count.
+
+All 26 unit tests and the Android SQLite integration suite passed. Tests covered 1:59:59 and 2:00 a.m., empty and missed days, repeat foreground checks, and Today backup and restore. Android lint reported zero errors and six warnings. The APK passed signature verification.
+
+[Do Today toolbar](screenshots/current-note-toolbar.png) · [Today history](screenshots/today.png)
+
 ## Version 1.6.0 — December 29, 2026
 
 On the Android 10 emulator the drawer showed three pending tasks for Weekly reset and zero for Toolbar check. Searching for **week plan** returned the current Weekly reset note. Enabling **Search history also** added timestamped snapshots, and tapping one opened its full text.
