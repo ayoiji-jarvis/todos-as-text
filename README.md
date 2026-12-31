@@ -8,6 +8,8 @@ The built debug APK is provided at `dist/Todos-as-Text-debug.apk`. Copy it to yo
 
 ## Use
 
+- In regular lists and Today, the editing toolbar stays directly below the list title while you scroll. Tap a task to place the cursor, then use the toolbar there.
+
 - In a current note, tap **↑** or **↓** to swap the task at the cursor with the adjacent task at the same indentation under the same parent. Its nested tasks and indented notes travel with it. The cursor follows the task for repeated moves. A heading or prose line at the same indentation separates groups.
 
 - **Today** is pinned between Dashboard and Search. In a regular list, place the cursor on a task and tap **Do Today** to append a copy, including its indented notes and subtasks. The copied task starts at the top indentation level. Edit, snapshot, clean up, or email Today like a regular list.

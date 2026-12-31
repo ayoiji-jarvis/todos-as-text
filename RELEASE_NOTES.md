@@ -1,3 +1,7 @@
+# Todos as Text v1.8.1
+
+- The editing toolbar stays pinned below the title in regular lists and Today. Scroll to a task and use the toolbar there, including while the keyboard is open.
+
 # Todos as Text v1.8.0
 
 - The dashboard opens with the current **Today** note above Critical Todos. Tap the heading to collapse or expand it. The dashboard remembers your choice.

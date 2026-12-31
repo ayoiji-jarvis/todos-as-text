@@ -1,5 +1,13 @@
 # Verification
 
+## Version 1.8.1
+
+On the Android 10 emulator, the editing toolbar stayed at the same screen coordinates while scrolling a 36-task list and opening the keyboard. Tapping the check mark completed the task at the cursor in the middle of the note. Today showed its own pinned actions, and returning to Dashboard removed the toolbar.
+
+All 29 unit tests and the SQLite integration suite passed. Android lint reported zero errors and six warnings. The APK passed signature verification with the same signing certificate as v1.8.0.
+
+[Editing a long note with the keyboard open](screenshots/current-note-toolbar.png)
+
 ## Version 1.8.0 — December 31, 2026
 
 On the Android 10 emulator the dashboard showed the current Today note above Critical Todos. Collapsing Today and restarting preserved its closed state. On the regular note toolbar the up and down arrows appeared between cancel and Do Today. Moving a parent swapped its full branch with the adjacent task. Moving a child carried its grandchild and kept both under the same parent. The reverse move worked without repositioning the cursor. Today’s editor also showed both arrows.

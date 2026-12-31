@@ -27,6 +27,7 @@ public final class MainActivity extends Activity {
     private FrameLayout root;
     private LinearLayout page, timeline, drawer;
     private ScrollView scroll;
+    private HorizontalScrollView toolbarStrip;
     private EditText editor;
     private TextView title, savedLabel;
     private Button cleanButton;
@@ -102,10 +103,18 @@ public final class MainActivity extends Activity {
         header.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         Button more=button("⋮",false,()->showMenu()); more.setContentDescription("List and backup settings"); header.addView(more,new LinearLayout.LayoutParams(dp(48),dp(48))); page.addView(header);
         View line=new View(this); line.setBackgroundColor(0xffe4e5dd); page.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
+        toolbarStrip = new HorizontalScrollView(this);
+        toolbarStrip.setHorizontalScrollBarEnabled(false);
+        LinearLayout.LayoutParams toolbarParams = new LinearLayout.LayoutParams(-1, -2);
+        toolbarParams.setMargins(dp(20), 0, dp(20), 0);
+        page.addView(toolbarStrip, toolbarParams);
         scroll=new ScrollView(this); scroll.setFillViewport(true);
         scroll.addOnLayoutChangeListener((v,l,t,r,b,oldL,oldT,oldR,oldB)->{
             if(b-t<oldB-oldT && editor!=null && editor.hasFocus())
-                scroll.post(()->scrollToCurrent());
+                scroll.post(() -> {
+                    if (editor != null && editor.hasFocus() && editor.getSelectionEnd() >= 0)
+                        editor.bringPointIntoView(editor.getSelectionEnd());
+                });
         });
         timeline=column(); pad(timeline,20,20); scroll.addView(timeline); page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout footer=column(); pad(footer,20,12);
@@ -124,6 +133,8 @@ public final class MainActivity extends Activity {
         NoteStore.Channel active=null; for(NoteStore.Channel c:lists) if(c.id==selected) active=c;
         if(active==null && selected!=NoteStore.TODAY) selected=-1;
         timeline.removeAllViews();
+        toolbarStrip.removeAllViews();
+        toolbarStrip.setVisibility(selected == -1 ? View.GONE : View.VISIBLE);
         cleanButton.setText(selected==-1?"✦  Clean All":"✦  Clean Up");
         if(selected==-1) {
             title.setText("Dashboard");
@@ -132,6 +143,8 @@ public final class MainActivity extends Activity {
         } else {
             title.setText(selected==NoteStore.TODAY ? "Today" : "# "+active.name);
             addListTimeline();
+            toolbarStrip.addView(noteToolbar(editor));
+            toolbarStrip.scrollTo(0, 0);
         }
         store.putSetting("selected",""+selected); if(drawerOpen) rebuildDrawer(lists); loading=false;
         savedLabel.setText(selected==-1?"Read-only overview · actions apply to active lists":"Edits save automatically on this device");
@@ -150,9 +163,6 @@ public final class MainActivity extends Activity {
         intro.setLetterSpacing(.1f);
         timeline.addView(intro);
         for (NoteStore.Version version : versions) addVersion(version);
-    }
-    private void scrollToCurrent() {
-        if(editor!=null) scroll.fullScroll(newestFirst()?View.FOCUS_UP:View.FOCUS_DOWN);
     }
     private void addDashboard(List<NoteStore.Channel> lists) {
         Map<Long,NoteStore.Version> heads=new HashMap<>();
@@ -255,13 +265,6 @@ public final class MainActivity extends Activity {
             editor.setTypeface(Typeface.MONOSPACE);
             editor.setBackground(shape(Color.WHITE,0xffd8dfd5,14)); pad(editor,16,16);
             editor.setContentDescription("Current note, free text editor"); editor.setSaveEnabled(false);
-            LinearLayout.LayoutParams toolbarParams = new LinearLayout.LayoutParams(-2, -2);
-            toolbarParams.topMargin = dp(4);
-            HorizontalScrollView toolbarScroll = new HorizontalScrollView(this);
-            toolbarScroll.setHorizontalScrollBarEnabled(false);
-            toolbarScroll.addView(noteToolbar(editor));
-            block.addView(toolbarScroll, toolbarParams);
-            bodyParams.topMargin = 0;
             editor.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s,int st,int count,int after) {}
                 public void onTextChanged(CharSequence s,int start,int before,int count) { if(!loading) { dirty=true; savedLabel.setText("Saving…"); handler.removeCallbacks(autosave); handler.postDelayed(autosave,300); } }
@@ -278,7 +281,7 @@ public final class MainActivity extends Activity {
     private LinearLayout noteToolbar(EditText note) {
         LinearLayout tools = new LinearLayout(this);
         tools.setBaselineAligned(false);
-        // The visible strip is slimmer than its three full-height tap targets.
+        // The visible strip is slimmer than its full-height tap targets.
         tools.setBackground(new InsetDrawable(shape(0xffe8ede7, 0xffd5dcd4, 10), 0, dp(6), 0, dp(6)));
         tools.setPadding(0, 0, 0, 0);
         GradientDrawable divider = shape(0xffcbd4cb, 0, 0);
