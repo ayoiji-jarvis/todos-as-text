@@ -47,6 +47,7 @@ public final class MainActivity extends Activity {
             store.resetTodayIfDue(ZonedDateTime.now());
             int count=store.dailySweep();
             if(count>0 || selected==NoteStore.TODAY) refresh(true);
+            else if (selected == -1) refresh(false);
             if(count>0) toast("Daily clean-up complete · "+count+" lists");
         }
     }
@@ -165,6 +166,10 @@ public final class MainActivity extends Activity {
             appendList(critical,list.name,items.critical);
             appendList(top,list.name,items.top);
         }
+        dashboardSection("Today", "dashboard_today_open", true, content -> {
+            String today = store.currentVersion(NoteStore.TODAY).text;
+            content.addView(readOnlyBody(today.isEmpty() ? "Today is empty." : today, 0xffe4eee6));
+        });
         addSummary("Critical Todos", "dashboard_critical_open", critical.toString(), "No critical tasks.");
         addSummary("Top Items", "dashboard_top_open", top.toString(), "No pending tasks.");
         dashboardSection("All lists", "dashboard_lists_open", false, content -> {
